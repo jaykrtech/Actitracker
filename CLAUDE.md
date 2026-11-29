@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Architecture decisions
 
-Target design and task list: see `PLAN.md`. The Architecture section below describes the current code, which will change per the plan.
+Target design and task list: see `PLAN.md`.
 
 - Remove the Express backend; the frontend talks to Supabase directly via supabase-js.
 - Supabase Auth with Google sign-in only, restricted to @bmsce.ac.in, enforced in database RLS policies.
@@ -20,27 +20,35 @@ Target design and task list: see `PLAN.md`. The Architecture section below descr
 
 ## Overview
 
-Actitracker: students upload activity certificates (PDF/JPG/PNG) with title, points and event date, and track total points. Two independent npm projects (no root package.json): `backend/` (Express 5, CommonJS) and `frontend/` (Vite + React 19, ESM). `DEVELOPMENT_STATE.md` has the project history and a pending-tasks list.
+Actitracker: students upload activity certificates (PDF/JPG/PNG) with title, points and event date, and track total points. A single npm project in `frontend/` (Vite + React 19, ESM). There is no backend; the frontend talks to Supabase directly.
 
 ## Commands
 
-Backend (`cd backend`):
-- `npm install`, then `node server.js` (listens on `PORT` or 5000). There is no dev/watch script and no test suite (`npm test` is a stub).
-- Requires `backend/.env` with `SUPABASE_URL` and `SUPABASE_ANON_KEY` (and optionally `PORT`).
+All from `frontend/`:
+- `npm install`, `npm run dev` (Vite), `npm run build`, `npm run preview`
+- `npm run lint` (ESLint), `npm test` (Vitest, `vitest run`)
 
-Frontend (`cd frontend`):
-- `npm run dev` (Vite), `npm run build`, `npm run lint`, `npm run preview`. No tests configured.
+Environment: `frontend/.env` with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (see `frontend/.env.example`).
+
+Database: the schema lives in `supabase/migrations/` and is applied manually in the Supabase SQL editor.
 
 ## Architecture
 
-- **Data flow**: `UploadForm.jsx` compresses images client-side (`browser-image-compression`, target <150KB), base64-encodes the file, and POSTs JSON to `/api/upload`. The backend decodes the buffer, uploads it to the Supabase Storage bucket `certificates`, then inserts a row in the Postgres `certificates` table (rolling back the storage upload if the insert fails). `App.jsx` fetches `GET /api/certificates` and sums points on the client; `CertificateList.jsx` renders cards and issues `DELETE /api/certificates/:id`; `RadialGauge.jsx` visualizes progress.
-- **All backend logic is in `backend/server.js`** (three routes + a health check). Body limit is 50mb to carry base64 files.
-- **API base URL is hardcoded** to `http://localhost:5000/api` in `frontend/src/api.js` (shared axios instance).
-- **Column naming**: the DB uses snake_case (`date_of_event`, `file_url`, `created_at`) while the API request body uses camelCase (`dateOfEvent`). Responses return raw DB rows, so the frontend sees snake_case.
-- **PDF viewing**: the frontend opens PDFs via the Google Docs viewer embed URL to avoid forced downloads.
+- `src/lib/supabaseClient.js` creates the supabase-js client (throws if the env vars are missing). `src/lib/entriesApi.js` holds `listEntries`, `createEntry` (upload then insert, with cleanup on failure), `deleteEntry` and `getViewUrl` (signed URL). `src/lib/auth.js` only exports `isCollegeEmail` (the @bmsce.ac.in check); Google sign-in and sign-out are in `AuthGate.jsx`. `src/lib/filePath.js` builds `<user_id>/<uuid>-<name>` storage paths.
+- `src/components/`: `AuthGate.jsx` (sign-in gate), `UploadForm.jsx` (free-text name, points and date; categories not wired yet, `entriesApi` uses an `uncategorized` placeholder), `CertificateList.jsx`, `RadialGauge.jsx`. `App.jsx` loads entries, sums points on the client and hardcodes the target of 100 (until the rules engine lands).
+- Entries live in the `entries` table; files live in the private `entry-files` bucket and are viewed via signed URLs.
 
 ## Gotchas
 
-- `backend/package.json` contains unused leftover dependencies and `backend/test-*.js` scripts. They are dead code, removed in PLAN.md task T0.1. Don't build on them.
-- `DELETE /api/certificates/:id` in `server.js` selects `fileUrl` and reads `certificate.fileUrl`, but the column is `file_url`, so this likely fails against the real schema. Check it before relying on delete.
-- The Supabase client uses the anon key and there is no authentication; no server-side validation of points/date beyond presence checks.
+- Numeric columns from Supabase can arrive as strings; wrap them in `Number()` before doing arithmetic.
+- Never put the `service_role` key in the frontend. Only the anon key is used, and RLS does the enforcement.
+- Storage paths must be `<user_id>/<file>`; the storage RLS policies match on the first folder.
+
+## Conventions (must follow)
+
+- Rules are data in `frontend/src/rules/rulesData.js`; calculation logic lives only in `frontend/src/rules/engine.js` as pure functions with tests. UI never hardcodes points or caps.
+- `docs/RULES.md` is the source of truth; if code and RULES.md disagree, stop and ask.
+- Rule/category/activity/criteria IDs are permanent (stored in DB). Never rename or delete; mark retired instead.
+- All Supabase calls live in `frontend/src/lib/*Api.js`. Components never import the supabase client directly (`AuthGate` is the one allowed exception, for auth).
+- Counted/excess points are computed by the engine, never stored.
+- No new dependencies without stating why.

@@ -14,16 +14,16 @@
 
 ## M0 Cleanup and test setup
 - [x] T0.1 Fix lint, add Vitest. Accept: `npm run lint` 0 errors, `npm run build` succeeds, `npm test` passes.
-- Note: backend cleanup (old T0.1 dead-code removal) is dropped because backend/ is deleted in T1.3.
 
 ## M1 Auth + direct Supabase (walking skeleton)
 - [x] T1.1 SQL migration in supabase/migrations/: new certificates table (user_id, category_id, activity_id, criteria_id, event_name, points, units, event_datetime, file_path, supersedes_id, created_at), RLS policies with @bmsce.ac.in check, private bucket + per-user-folder storage policies. Accept: SQL runs in Supabase dashboard without errors.
 - [x] T1.2 Supabase client in frontend via VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (.env.example committed, .env ignored). Google login/logout screen. Accept: college account logs in; non-college account rejected.
-- [ ] T1.3a Frontend uses Supabase directly: upload/list/view (signed URLs)/delete via supabase-js. Accept: add/view/delete work in browser; a second account cannot see the first account's certificates.
-- [ ] T1.3b Delete backend, drop old table and bucket (destructive, needs approval).
+- [x] T1.3a Frontend uses Supabase directly: upload/list/view (signed URLs)/delete via supabase-js. Accept: add/view/delete work in browser; a second account cannot see the first account's certificates.
+- [x] T1.3b Delete backend, drop old table and bucket (destructive, needs approval).
 
 ## M2 Rules engine
-- [ ] T2.1 Rules config (frontend/src/rules/rules.js) + pure function computing counted/excess per entry with reasons (per-activity, per-category, per-fest, college/NGO group caps once confirmed, degree target, highest-stage-only). Unit tests for every cap. Accept: `npm test` passes. BLOCKED until Dean's answers.
+- [x] T2.0 Rules spec in docs/RULES.md + architecture conventions.
+- [ ] T2.1 Rules data (frontend/src/rules/rulesData.js) + pure engine (frontend/src/rules/engine.js) implementing docs/RULES.md sections 3–4, with all tests from section 5. PENDING-DEAN items use RULES.md defaults. Accept: `npm test` passes.
 - [ ] T2.2 Upload form: Category -> Activity -> Criteria dropdowns, points auto-filled (or entered up to max for assessed), event name required, date+time input, certificate required. Accept: manual check.
 - [ ] T2.3 Over-cap entries saved as excess with a notification naming the cap and reason. Accept: manual check + tests.
 - [ ] T2.4 Dashboard grouped by category: per-category progress, counted total vs target, excess shown separately. Accept: manual check.
