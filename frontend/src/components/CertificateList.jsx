@@ -1,59 +1,113 @@
 // frontend/src/components/CertificateList.jsx
-import React from 'react';
+import { useState } from 'react';
 import { ExternalLink, Trash2, CalendarDays } from 'lucide-react';
-import api from '../api';
+import { deleteEntry, getViewUrl } from '../lib/entriesApi';
 
 export default function CertificateList({ certificates, onCertificateDelete }) {
-  const handleDelete = async (id, title) => {
-    if (window.confirm(`Are you sure you want to delete "${title}"?`)) {
-      try {
-        await api.delete(`/certificates/${id}`);
-        onCertificateDelete(); // Refresh the list
-      } catch (err) {
-        console.error('Error deleting certificate:', err);
-        alert('Failed to delete certificate.');
+  const [confirmingId, setConfirmingId] = useState(null);
+  const [busyId, setBusyId] = useState(null);
+  const [errors, setErrors] = useState({}); // entry id -> message
+
+  const setError = (id, message) => setErrors((prev) => ({ ...prev, [id]: message }));
+
+  const handleView = async (entry) => {
+    setError(entry.id, '');
+    // Open the tab synchronously (inside the click) so popup blockers allow it.
+    const newTab = window.open('', '_blank');
+    if (newTab) newTab.opener = null;
+    setBusyId(entry.id);
+    try {
+      const url = await getViewUrl(entry.file_path);
+      if (newTab) {
+        newTab.location.href = url;
+      } else {
+        setError(entry.id, 'Your browser blocked the new tab. Allow pop-ups for this site and try again.');
       }
+    } catch (err) {
+      if (newTab) newTab.close();
+      setError(entry.id, err.message);
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const isPdf = (fileUrl) => fileUrl && fileUrl.toLowerCase().endsWith('.pdf');
+  const handleDelete = async (entry) => {
+    setError(entry.id, '');
+    setBusyId(entry.id);
+    try {
+      await deleteEntry(entry);
+      setConfirmingId(null);
+      onCertificateDelete(); // Refresh the list
+    } catch (err) {
+      setError(entry.id, err.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   return (
     <div className="certificate-grid">
-      {certificates.map((cert, index) => (
-        <div 
-          className="certificate-card" 
-          key={cert.id}
-          style={{ animationDelay: `${index * 0.1}s` }} // Staggered animation delay
-        >
-          <div className="card-header">
-            <div>
-              <h3 className="card-title">{cert.title}</h3>
-              <p className="card-date">
-                <CalendarDays size={14} /> 
-                {new Date(cert.date_of_event || cert.dateOfEvent).toLocaleDateString()}
-              </p>
+      {certificates.map((cert, index) => {
+        const busy = busyId === cert.id;
+        return (
+          <div
+            className="certificate-card"
+            key={cert.id}
+            style={{ animationDelay: `${index * 0.1}s` }} // Staggered animation delay
+          >
+            <div className="card-header">
+              <div>
+                <h3 className="card-title">{cert.event_name}</h3>
+                <p className="card-date">
+                  <CalendarDays size={14} />
+                  {new Date(cert.event_datetime).toLocaleString()}
+                </p>
+              </div>
+              <span className="points-badge">{cert.points} pts</span>
             </div>
-            <span className="points-badge">{cert.points} pts</span>
-          </div>
 
-          <a 
-            href={isPdf(cert.fileUrl) ? `https://docs.google.com/viewer?url=${encodeURIComponent(cert.fileUrl)}&embedded=true` : cert.fileUrl}
-            target="_blank" 
-            rel="noopener noreferrer" 
-            className="btn-view"
-          >
-            <ExternalLink size={18} /> {isPdf(cert.fileUrl) ? 'View Document' : 'View Image'}
-          </a>
-          
-          <button 
-            onClick={() => handleDelete(cert.id, cert.title)} 
-            className="btn-view btn-delete" // Reusing btn-view for base styling, adding btn-delete
-          >
-            <Trash2 size={18} /> Delete
-          </button>
-        </div>
-      ))}
+            <button
+              onClick={() => handleView(cert)}
+              className="btn-view"
+              disabled={busy}
+            >
+              <ExternalLink size={18} /> View Document
+            </button>
+
+            {confirmingId === cert.id ? (
+              <>
+                <button
+                  onClick={() => handleDelete(cert)}
+                  className="btn-view btn-delete"
+                  disabled={busy}
+                >
+                  <Trash2 size={18} /> {busy ? 'Deleting...' : 'Confirm delete'}
+                </button>
+                <button
+                  onClick={() => setConfirmingId(null)}
+                  className="btn-view"
+                  disabled={busy}
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={() => {
+                  setError(cert.id, '');
+                  setConfirmingId(cert.id);
+                }}
+                className="btn-view btn-delete" // Reusing btn-view for base styling, adding btn-delete
+                disabled={busy}
+              >
+                <Trash2 size={18} /> Delete
+              </button>
+            )}
+
+            {errors[cert.id] && <div className="error-message">{errors[cert.id]}</div>}
+          </div>
+        );
+      })}
     </div>
   );
 }

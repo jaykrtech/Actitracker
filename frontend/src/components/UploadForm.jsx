@@ -1,25 +1,20 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Upload, FileText } from 'lucide-react';
 import imageCompression from 'browser-image-compression';
-import api from '../api';
+import { createEntry } from '../lib/entriesApi';
 
-// Helper function to convert File/Blob to Base64
-const fileToBase64 = (file) => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = (error) => reject(error);
-  });
-};
+const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB, matches the bucket limit
+const MAX_POINTS = 20;
 
 export default function UploadForm({ onUploadSuccess }) {
-  const [title, setTitle] = useState('');
+  const [eventName, setEventName] = useState('');
   const [points, setPoints] = useState('');
-  const [dateOfEvent, setDateOfEvent] = useState('');
+  const [eventDatetime, setEventDatetime] = useState('');
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const fileInputRef = useRef(null);
 
   const handleFileChange = (e) => {
     if (e.target.files[0]) {
@@ -30,70 +25,72 @@ export default function UploadForm({ onUploadSuccess }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    if (!title || !points || !dateOfEvent || !file) {
+
+    const trimmedName = eventName.trim();
+    if (!trimmedName || points === '' || !eventDatetime || !file) {
       setError('Please fill in all fields and select a file.');
+      return;
+    }
+
+    const pointsNumber = Number(points);
+    if (!Number.isFinite(pointsNumber) || pointsNumber < 0 || pointsNumber > MAX_POINTS) {
+      setError(`Points must be between 0 and ${MAX_POINTS}.`);
+      return;
+    }
+    if (!Number.isInteger(pointsNumber * 2)) {
+      setError('Points must be a multiple of 0.5.');
+      return;
+    }
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      setError('Only PDF, JPG or PNG files are allowed.');
       return;
     }
 
     setLoading(true);
     setError('');
 
-    let fileToProcess = file; // Start with the original file
-
-    // Check if the file is an image and compress it
-    if (file.type === 'image/png' || file.type === 'image/jpeg') {
-      try {
-        const compressedFile = await imageCompression(file, {
-          maxSizeMB: 0.15, // Max 150KB
-          maxWidthOrHeight: 1920, // Max width/height to maintain aspect ratio
-          useExif: true, // default for exif orientation.
-          fileType: file.type, // to keep original format
-        });
-        console.log('Original file size:', file.size / 1024, 'KB');
-        console.log('Compressed file size:', compressedFile.size / 1024, 'KB');
-        fileToProcess = compressedFile; // Use compressed file if successful
-      } catch (compressionError) {
-        console.error('Image compression failed:', compressionError);
-        // If compression fails, proceed with the original file (fileToProcess remains original 'file')
+    try {
+      let fileToUpload = file;
+      if (file.type === 'image/png' || file.type === 'image/jpeg') {
+        try {
+          fileToUpload = await imageCompression(file, {
+            maxSizeMB: 0.15, // Max 150KB
+            maxWidthOrHeight: 1920,
+            useExif: true,
+            fileType: file.type,
+          });
+        } catch {
+          // Compression is best effort; the size check below still applies to the original.
+          fileToUpload = file;
+        }
       }
-    }
 
-    // Convert the file (original or compressed) to Base64
-    let base64File;
-    try {
-      base64File = await fileToBase64(fileToProcess);
-    } catch (base64Error) {
-      console.error('File to Base64 conversion failed:', base64Error);
-      setError('Failed to process file for upload.');
-      setLoading(false);
-      return;
-    }
+      if (fileToUpload.size > MAX_FILE_BYTES) {
+        const mb = (fileToUpload.size / (1024 * 1024)).toFixed(1);
+        setError(`The file is ${mb} MB after compression. The limit is 2 MB.`);
+        return;
+      }
 
-    // Create the payload for the backend
-    const payload = {
-      title,
-      points: Number(points),
-      dateOfEvent,
-      file: base64File, // Base64 encoded file
-      fileName: file.name, // Original file name
-      fileType: file.type, // Original file type
-    };
+      // Keep the original name so the storage path and extension stay meaningful.
+      const uploadable = new File([fileToUpload], file.name, { type: file.type });
 
-    try {
-      // Send the JSON payload to the backend
-      await api.post('/upload', payload);
-      
-      setTitle('');
+      await createEntry({
+        file: uploadable,
+        eventName: trimmedName,
+        points: pointsNumber,
+        eventDatetime,
+      });
+
+      setEventName('');
       setPoints('');
-      setDateOfEvent('');
+      setEventDatetime('');
       setFile(null);
-      document.getElementById('file-upload').value = ''; // Reset file input visually
-      
+      if (fileInputRef.current) fileInputRef.current.value = '';
+
       onUploadSuccess();
     } catch (err) {
-      console.error(err);
-      setError(err.response?.data?.error || 'Failed to upload certificate. Please try again.');
+      setError(err.message || 'Failed to upload certificate. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -104,17 +101,17 @@ export default function UploadForm({ onUploadSuccess }) {
       <h2 className="panel-title">
         <Upload size={24} /> Add New Certificate
       </h2>
-      
+
       <form onSubmit={handleSubmit}>
         <div className="form-group">
-          <label className="form-label" htmlFor="title">Certificate Title</label>
+          <label className="form-label" htmlFor="eventName">Event Name</label>
           <input
-            id="title"
+            id="eventName"
             type="text"
             className="form-input"
             placeholder="e.g. React Native Course"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            value={eventName}
+            onChange={(e) => setEventName(e.target.value)}
           />
         </div>
 
@@ -125,20 +122,22 @@ export default function UploadForm({ onUploadSuccess }) {
             type="number"
             className="form-input"
             placeholder="e.g. 10"
-            min="1"
+            min="0"
+            max={MAX_POINTS}
+            step="0.5"
             value={points}
             onChange={(e) => setPoints(e.target.value)}
           />
         </div>
 
         <div className="form-group">
-          <label className="form-label" htmlFor="dateOfEvent">Date of Event</label>
+          <label className="form-label" htmlFor="eventDatetime">Date and Time of Event</label>
           <input
-            id="dateOfEvent"
-            type="date"
+            id="eventDatetime"
+            type="datetime-local"
             className="form-input"
-            value={dateOfEvent}
-            onChange={(e) => setDateOfEvent(e.target.value)}
+            value={eventDatetime}
+            onChange={(e) => setEventDatetime(e.target.value)}
           />
         </div>
 
@@ -147,6 +146,7 @@ export default function UploadForm({ onUploadSuccess }) {
           <div className="file-upload">
             <input
               id="file-upload"
+              ref={fileInputRef}
               type="file"
               accept=".pdf,.jpg,.jpeg,.png"
               onChange={handleFileChange}
@@ -169,10 +169,10 @@ export default function UploadForm({ onUploadSuccess }) {
 
         {error && <div className="error-message">{error}</div>}
 
-        <button 
-          type="submit" 
-          className="btn-submit" 
-          disabled={loading || !title || !points || !dateOfEvent || !file}
+        <button
+          type="submit"
+          className="btn-submit"
+          disabled={loading || !eventName.trim() || points === '' || !eventDatetime || !file}
         >
           {loading ? 'Uploading...' : 'Save Certificate'}
         </button>

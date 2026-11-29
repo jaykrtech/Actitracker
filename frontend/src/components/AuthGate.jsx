@@ -14,7 +14,8 @@ function AuthGate({ children }) {
       if (next && !isCollegeEmail(next.user?.email)) {
         setNotice(REJECT_MESSAGE);
         setSession(null);
-        supabase.auth.signOut();
+        // Deferred: calling auth methods synchronously inside onAuthStateChange can deadlock.
+        setTimeout(() => supabase.auth.signOut(), 0);
         return;
       }
       setSession(next);

@@ -18,8 +18,9 @@
 
 ## M1 Auth + direct Supabase (walking skeleton)
 - [x] T1.1 SQL migration in supabase/migrations/: new certificates table (user_id, category_id, activity_id, criteria_id, event_name, points, units, event_datetime, file_path, supersedes_id, created_at), RLS policies with @bmsce.ac.in check, private bucket + per-user-folder storage policies. Accept: SQL runs in Supabase dashboard without errors.
-- [ ] T1.2 Supabase client in frontend via VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (.env.example committed, .env ignored). Google login/logout screen. Accept: college account logs in; non-college account rejected.
-- [ ] T1.3 Move upload/list/delete/view to frontend via Supabase (signed URLs). Delete backend folder. Accept: add/view/delete work in browser; a second account cannot see the first account's certificates.
+- [x] T1.2 Supabase client in frontend via VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (.env.example committed, .env ignored). Google login/logout screen. Accept: college account logs in; non-college account rejected.
+- [ ] T1.3a Frontend uses Supabase directly: upload/list/view (signed URLs)/delete via supabase-js. Accept: add/view/delete work in browser; a second account cannot see the first account's certificates.
+- [ ] T1.3b Delete backend, drop old table and bucket (destructive, needs approval).
 
 ## M2 Rules engine
 - [ ] T2.1 Rules config (frontend/src/rules/rules.js) + pure function computing counted/excess per entry with reasons (per-activity, per-category, per-fest, college/NGO group caps once confirmed, degree target, highest-stage-only). Unit tests for every cap. Accept: `npm test` passes. BLOCKED until Dean's answers.

@@ -1,7 +1,7 @@
 // frontend/src/App.jsx
 import { useState, useEffect } from 'react';
 import { Home, BarChart2 } from 'lucide-react';
-import api from './api';
+import { listEntries } from './lib/entriesApi';
 import UploadForm from './components/UploadForm';
 import CertificateList from './components/CertificateList';
 import RadialGauge from './components/RadialGauge'; // Import RadialGauge
@@ -18,14 +18,13 @@ function Dashboard() {
     setLoading(true);
     setError('');
     try {
-      const response = await api.get('/certificates');
-      setCertificates(response.data);
-      // Calculate total points
-      const sumPoints = response.data.reduce((sum, cert) => sum + cert.points, 0);
+      const entries = await listEntries();
+      setCertificates(entries);
+      // numeric columns can arrive as strings, so coerce before summing
+      const sumPoints = entries.reduce((sum, entry) => sum + Number(entry.points), 0);
       setTotalPoints(sumPoints);
     } catch (err) {
-      console.error('Error fetching certificates:', err);
-      setError('Failed to load certificates. Please try again.');
+      setError(err.message);
     } finally {
       setLoading(false);
     }
