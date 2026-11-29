@@ -17,7 +17,7 @@
 - Note: backend cleanup (old T0.1 dead-code removal) is dropped because backend/ is deleted in T1.3.
 
 ## M1 Auth + direct Supabase (walking skeleton)
-- [ ] T1.1 SQL migration in supabase/migrations/: new certificates table (user_id, category_id, activity_id, criteria_id, event_name, points, units, event_datetime, file_path, supersedes_id, created_at), RLS policies with @bmsce.ac.in check, private bucket + per-user-folder storage policies. Accept: SQL runs in Supabase dashboard without errors.
+- [x] T1.1 SQL migration in supabase/migrations/: new certificates table (user_id, category_id, activity_id, criteria_id, event_name, points, units, event_datetime, file_path, supersedes_id, created_at), RLS policies with @bmsce.ac.in check, private bucket + per-user-folder storage policies. Accept: SQL runs in Supabase dashboard without errors.
 - [ ] T1.2 Supabase client in frontend via VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (.env.example committed, .env ignored). Google login/logout screen. Accept: college account logs in; non-college account rejected.
 - [ ] T1.3 Move upload/list/delete/view to frontend via Supabase (signed URLs). Delete backend folder. Accept: add/view/delete work in browser; a second account cannot see the first account's certificates.
 

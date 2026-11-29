@@ -5,8 +5,9 @@ import api from './api';
 import UploadForm from './components/UploadForm';
 import CertificateList from './components/CertificateList';
 import RadialGauge from './components/RadialGauge'; // Import RadialGauge
+import AuthGate from './components/AuthGate';
 
-function App() {
+function Dashboard() {
   const [certificates, setCertificates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -72,6 +73,14 @@ function App() {
         )}
       </div>
     </div>
+  );
+}
+
+function App() {
+  return (
+    <AuthGate>
+      <Dashboard />
+    </AuthGate>
   );
 }
 
