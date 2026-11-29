@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 
 export default function RadialGauge({ currentPoints, targetPoints, label }) {
   const percentage = targetPoints > 0 ? Math.min((currentPoints / targetPoints) * 100, 100) : 0;
@@ -40,6 +40,7 @@ export default function RadialGauge({ currentPoints, targetPoints, label }) {
     }, frameRate);
 
     return () => clearInterval(counterInterval);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- displayed* are only the animation start values; listing them would restart the tween every tick
   }, [currentPoints, percentage]);
 
   const gaugeColor = percentage >= 100 ? 'var(--secondary)' : 'var(--primary)';
@@ -55,7 +56,7 @@ export default function RadialGauge({ currentPoints, targetPoints, label }) {
           strokeWidth="10"
           fill="transparent"
         />
-        <motion.circle
+        <Motion.circle
           className="radial-gauge-progress-circle"
           cx="70"
           cy="70"

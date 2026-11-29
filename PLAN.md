@@ -13,8 +13,8 @@
 - Hosting: Vercel (frontend) + Supabase free tier.
 
 ## M0 Cleanup and test setup
-- [ ] T0.1 Remove dead code: mongoose, cloudinary, multer, multer-storage-cloudinary deps; test-db.js; test-cloudinary.js; dummy.pdf; empty backend/models/. Fix lint error in RadialGauge.jsx. Accept: `npm run lint` 0 errors, `npm run build` succeeds.
-- [ ] T0.2 Add Vitest to frontend with one trivial passing test. Accept: `npm test` passes.
+- [x] T0.1 Fix lint, add Vitest. Accept: `npm run lint` 0 errors, `npm run build` succeeds, `npm test` passes.
+- Note: backend cleanup (old T0.1 dead-code removal) is dropped because backend/ is deleted in T1.3.
 
 ## M1 Auth + direct Supabase (walking skeleton)
 - [ ] T1.1 SQL migration in supabase/migrations/: new certificates table (user_id, category_id, activity_id, criteria_id, event_name, points, units, event_datetime, file_path, supersedes_id, created_at), RLS policies with @bmsce.ac.in check, private bucket + per-user-folder storage policies. Accept: SQL runs in Supabase dashboard without errors.
