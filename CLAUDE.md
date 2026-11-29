@@ -11,7 +11,10 @@ Target design and task list: see `PLAN.md`. The Architecture section below descr
 - Row Level Security: users read/write only their own rows and storage folder.
 - Certificates live in a private storage bucket, viewed via signed URLs (no Google Docs viewer).
 - Points come from a rules config in `frontend/src/rules/`; activity types are fixed, per-unit, assessed.
+- Caps: 20 per activity and per category, whole degree; each fest (PHASESHIFT, UTSAV) has its own 20 cap; Publications and Patents have separate 20 caps; report submission gives 0 points.
+- Same work at multiple stages (submitted -> published, filed -> granted): only the highest stage counts; the later entry links to the earlier one.
 - Counted vs excess points are computed from all entries ordered by event date, never stored.
+- Open rule questions (60 college / 40 NGO grouping, project "winner", DPC points, seminars vs value-added courses, sponsorship rounding) are pending with the Dean; do not guess them in code.
 - Existing Supabase data may be deleted.
 - Hosting: Vercel (frontend) + Supabase free tier.
 
