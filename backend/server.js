@@ -1,11 +1,7 @@
 const express = require('express');
-const mongoose = require('mongoose');
 const cors = require('cors');
 const dotenv = require('dotenv');
-const { CloudinaryStorage } = require('multer-storage-cloudinary');
-const cloudinary = require('cloudinary').v2;
-const multer = require('multer');
-const Certificate = require('./models/Certificate');
+const { createClient } = require('@supabase/supabase-js'); // Import Supabase client
 
 dotenv.config();
 
@@ -14,67 +10,18 @@ const PORT = process.env.PORT || 5000;
 
 // Middleware
 app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// This is crucial for handling raw file buffers in the request body
+app.use(express.json({ limit: '50mb' })); 
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
-// MongoDB Connection
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => console.log('Connected to MongoDB'))
-  .catch((err) => console.error('Error connecting to MongoDB:', err.message));
+// Supabase Connection
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
+const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-// Cloudinary Configuration
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
-
-// Multer & Cloudinary Storage Configuration
-// resource_type: 'raw' for PDFs, 'image' for JPG/PNG. Strip extension from public_id to avoid double-extension.
-const pdfStorage = new CloudinaryStorage({
-  cloudinary: cloudinary,
-  params: async (req, file) => ({
-    folder: 'actitracker_certificates',
-    resource_type: 'raw',
-    public_id: `${Date.now()}-${file.originalname.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9]/g, '_')}`,
-  }),
-});
-
-const imageStorage = new CloudinaryStorage({
-  cloudinary: cloudinary,
-  params: async (req, file) => ({
-    folder: 'actitracker_certificates',
-    resource_type: 'image',
-    public_id: `${Date.now()}-${file.originalname.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9]/g, '_')}`,
-  }),
-});
-
-// Dynamically choose storage based on file type
-const dynamicStorage = {
-  _handleFile(req, file, cb) {
-    const isPdf = file.mimetype === 'application/pdf';
-    const store = isPdf ? pdfStorage : imageStorage;
-    store._handleFile(req, file, cb);
-  },
-  _removeFile(req, file, cb) {
-    const isPdf = file.mimetype === 'application/pdf';
-    const store = isPdf ? pdfStorage : imageStorage;
-    store._removeFile(req, file, cb);
-  },
-};
-
-const upload = multer({
-  storage: dynamicStorage,
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
-  fileFilter: (req, file, cb) => {
-    const allowed = ['image/jpeg', 'image/png', 'application/pdf'];
-    if (allowed.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error('Only JPG, PNG, and PDF files are allowed!'));
-    }
-  },
-});
+// Verify Supabase connection (optional, can be done via a simple query or health check)
+// For now, we assume if keys are present, the client is configured.
+console.log(supabase ? 'Supabase client initialized.' : 'Supabase client failed to initialize.');
 
 // Routes
 
@@ -83,75 +30,144 @@ app.get('/', (req, res) => {
 });
 
 // @route   POST /api/upload
-// @desc    Upload a certificate and save data
-app.post('/api/upload', (req, res) => {
-  upload.single('file')(req, res, async (err) => {
-    if (err) {
-      console.error('Multer/Cloudinary error:', err);
-      return res.status(400).json({ error: err.message || 'File upload failed' });
+// @desc    Upload a certificate file to Supabase Storage and save metadata to Postgres
+app.post('/api/upload', async (req, res) => {
+  try {
+    const { title, points, dateOfEvent, file: fileData, fileName, fileType } = req.body;
+
+    if (!fileData || !fileName || !fileType) {
+      return res.status(400).json({ error: 'File data, name, and type are required' });
+    }
+    if (!title || !points || !dateOfEvent) {
+      return res.status(400).json({ error: 'Title, points, and date of event are required' });
     }
 
-    try {
-      const { title, points, dateOfEvent } = req.body;
+    // Convert base64 fileData to a buffer or Blob
+    const base64Content = fileData.split(';base64,').pop();
+    const buffer = Buffer.from(base64Content, 'base64');
+    const path = `${Date.now()}-${fileName.replace(/[^a-zA-Z0-9.]/g, '_')}`; // Sanitize file name
 
-      if (!req.file) {
-        return res.status(400).json({ error: 'No file uploaded' });
-      }
-
-      if (!title || !points || !dateOfEvent) {
-        return res.status(400).json({ error: 'Title, points, and date of event are required' });
-      }
-
-      const newCertificate = new Certificate({
-        title,
-        points: Number(points),
-        dateOfEvent: new Date(dateOfEvent),
-        fileUrl: req.file.path,
+    // Upload to Supabase Storage
+    const { data: uploadData, error: uploadError } = await supabase.storage
+      .from('certificates') // Your Supabase bucket name
+      .upload(path, buffer, {
+        contentType: fileType,
+        upsert: false,
       });
 
-      await newCertificate.save();
-
-      res.status(201).json({
-        message: 'Certificate uploaded successfully',
-        certificate: newCertificate,
-      });
-    } catch (error) {
-      console.error('Error saving certificate:', error.message);
-      res.status(500).json({ error: 'Failed to save certificate: ' + error.message });
+    if (uploadError) {
+      console.error('Supabase upload error:', uploadError);
+      return res.status(500).json({ error: 'File upload failed: ' + uploadError.message });
     }
-  });
+
+    // Get public URL of the uploaded file
+    const { data: publicUrlData } = supabase.storage
+      .from('certificates')
+      .getPublicUrl(path);
+
+    const fileUrl = publicUrlData.publicUrl;
+
+    // Insert metadata into PostgreSQL
+// Insert metadata into PostgreSQL (Fixed Naming Mapping)
+    const { data: newCertificate, error: insertError } = await supabase
+      .from('certificates')
+      .insert([
+        {
+          title,
+          points: Number(points),
+          date_of_event: new Date(dateOfEvent).toISOString(), // Map dateOfEvent -> date_of_event
+          file_url: fileUrl,                                  // Map fileUrl -> file_url
+        },
+      ])
+      .select(); // Return the inserted data
+
+    if (insertError) {
+      // If metadata insertion fails, attempt to delete the uploaded file from storage
+      await supabase.storage.from('certificates').remove([path]);
+      console.error('Supabase insert error:', insertError);
+      return res.status(500).json({ error: 'Failed to save certificate metadata: ' + insertError.message });
+    }
+
+    res.status(201).json({
+      message: 'Certificate uploaded and metadata saved successfully',
+      certificate: newCertificate[0], // newCertificate is an array
+    });
+
+  } catch (error) {
+    console.error('Error in /api/upload:', error.message);
+    res.status(500).json({ error: 'Server error: ' + error.message });
+  }
 });
 
 // @route   GET /api/certificates
-// @desc    Get all certificates
+// @desc    Get all certificates from Supabase Postgres
 app.get('/api/certificates', async (req, res) => {
   try {
-    const certificates = await Certificate.find().sort({ createdAt: -1 });
+    // Update 'createdAt' to 'created_at' to match your database column
+    const { data: certificates, error } = await supabase
+      .from('certificates')
+      .select('*')
+      .order('created_at', { ascending: false }); // Assuming 'created_at' is a column in your table
+
+    if (error) {
+      console.error('Supabase fetch error:', error);
+      return res.status(500).json({ error: 'Failed to fetch certificates: ' + error.message });
+    }
+
     res.status(200).json(certificates);
   } catch (error) {
-    console.error('Error fetching certificates:', error.message);
-    res.status(500).json({ error: 'Failed to fetch certificates' });
+    console.error('Error in /api/certificates:', error.message);
+    res.status(500).json({ error: 'Server error: ' + error.message });
   }
 });
 
 // @route   DELETE /api/certificates/:id
-// @desc    Delete a certificate
+// @desc    Delete a certificate from Supabase Postgres and Storage
 app.delete('/api/certificates/:id', async (req, res) => {
   try {
-    const certificate = await Certificate.findByIdAndDelete(req.params.id);
-    
-    if (!certificate) {
-      return res.status(404).json({ error: 'Certificate not found' });
+    const { id } = req.params;
+
+    // First, retrieve the fileUrl to delete the file from storage
+    const { data: certificate, error: fetchError } = await supabase
+      .from('certificates')
+      .select('fileUrl')
+      .eq('id', id)
+      .single();
+
+    if (fetchError || !certificate) {
+      console.error('Supabase fetch error for deletion:', fetchError);
+      return res.status(404).json({ error: 'Certificate not found or unable to retrieve file URL' });
     }
 
-    // Optional: Add Cloudinary file deletion here if needed
-    // const publicId = getPublicIdFromUrl(certificate.fileUrl);
-    // await cloudinary.uploader.destroy(publicId);
+    // Extract the path from the fileUrl for storage deletion
+    const filePath = certificate.fileUrl.split('/').pop(); // Assumes the file name is the last part of the URL
+
+    // Delete file from Supabase Storage
+    const { error: storageError } = await supabase.storage
+      .from('certificates')
+      .remove([filePath]);
+
+    if (storageError) {
+      console.error('Supabase storage delete error:', storageError);
+      // Decide if you want to proceed with DB deletion if storage deletion fails
+      // For now, we'll log and continue to delete the DB record.
+    }
+
+    // Delete record from Supabase PostgreSQL
+    const { error: deleteError } = await supabase
+      .from('certificates')
+      .delete()
+      .eq('id', id);
+
+    if (deleteError) {
+      console.error('Supabase delete error:', deleteError);
+      return res.status(500).json({ error: 'Failed to delete certificate record: ' + deleteError.message });
+    }
 
     res.status(200).json({ message: 'Certificate deleted successfully' });
   } catch (error) {
-    console.error('Error deleting certificate:', error.message);
-    res.status(500).json({ error: 'Failed to delete certificate' });
+    console.error('Error in /api/certificates/:id DELETE:', error.message);
+    res.status(500).json({ error: 'Server error: ' + error.message });
   }
 });
 

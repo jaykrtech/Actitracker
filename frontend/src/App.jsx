@@ -1,44 +1,32 @@
+// frontend/src/App.jsx
 import { useState, useEffect } from 'react';
-import { Award, Activity } from 'lucide-react';
+import { Home, BarChart2 } from 'lucide-react';
 import api from './api';
 import UploadForm from './components/UploadForm';
 import CertificateList from './components/CertificateList';
-import './index.css';
+import RadialGauge from './components/RadialGauge'; // Import RadialGauge
 
 function App() {
   const [certificates, setCertificates] = useState([]);
-  const [totalPoints, setTotalPoints] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [totalPoints, setTotalPoints] = useState(0); // State for total points
+  const targetPointsGoal = 100; // Define a target goal for the gauge
 
   const fetchCertificates = async () => {
+    setLoading(true);
+    setError('');
     try {
-      setLoading(true);
       const response = await api.get('/certificates');
-      const data = response.data;
-      setCertificates(data);
-      
+      setCertificates(response.data);
       // Calculate total points
-      const sum = data.reduce((acc, curr) => acc + curr.points, 0);
-      setTotalPoints(sum);
-    } catch (error) {
-      console.error('Failed to fetch certificates:', error);
+      const sumPoints = response.data.reduce((sum, cert) => sum + cert.points, 0);
+      setTotalPoints(sumPoints);
+    } catch (err) {
+      console.error('Error fetching certificates:', err);
+      setError('Failed to load certificates. Please try again.');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this certificate? This action cannot be undone.')) {
-      return;
-    }
-
-    try {
-      await api.delete(`/certificates/${id}`);
-      // Refresh the certificates list after successful deletion
-      fetchCertificates();
-    } catch (error) {
-      console.error('Failed to delete certificate:', error);
-      alert('Failed to delete certificate. Please try again.');
     }
   };
 
@@ -46,34 +34,43 @@ function App() {
     fetchCertificates();
   }, []);
 
+  const handleUploadSuccess = () => {
+    fetchCertificates(); // Refresh list after successful upload
+  };
+
   return (
     <div className="app-container">
       <header className="header">
         <h1>Actitracker</h1>
-        <p>Track your student activity points and certificates</p>
+        <p>Your personal certificate and activity point tracker.</p>
       </header>
 
-      <aside>
-        <div className="stats-container panel">
-          <div className="stats-icon">
-            <Award size={48} />
-          </div>
-          <div className="stats-info">
-            <h3>Total Points</h3>
-            <p>{totalPoints}</p>
-          </div>
-        </div>
-        
-        <UploadForm onUploadSuccess={fetchCertificates} />
-      </aside>
+      {/* Main Content Area */}
+      <div className="left-panel-area">
+        <UploadForm onUploadSuccess={handleUploadSuccess} />
+      </div>
 
-      <main>
-        <CertificateList 
-          certificates={certificates} 
-          loading={loading} 
-          onDelete={handleDelete} 
+      <div className="right-panel-area">
+        {/* Radial Gauge Component */}
+        <RadialGauge 
+          currentPoints={totalPoints} 
+          targetPoints={targetPointsGoal} 
+          label="Total Points Progress" 
         />
-      </main>
+
+        {error && <div className="error-message panel">{error}</div>}
+
+        <h2 className="panel-title" style={{ marginTop: '2rem' }}>
+          <BarChart2 size={24} /> Your Certificates
+        </h2>
+        {loading ? (
+          <div className="panel empty-state">Loading certificates...</div>
+        ) : certificates.length === 0 ? (
+          <div className="panel empty-state">No certificates uploaded yet.</div>
+        ) : (
+          <CertificateList certificates={certificates} onCertificateDelete={fetchCertificates} />
+        )}
+      </div>
     </div>
   );
 }

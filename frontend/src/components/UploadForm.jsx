@@ -1,6 +1,17 @@
 import { useState } from 'react';
 import { Upload, FileText } from 'lucide-react';
+import imageCompression from 'browser-image-compression';
 import api from '../api';
+
+// Helper function to convert File/Blob to Base64
+const fileToBase64 = (file) => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = (error) => reject(error);
+  });
+};
 
 export default function UploadForm({ onUploadSuccess }) {
   const [title, setTitle] = useState('');
@@ -28,25 +39,56 @@ export default function UploadForm({ onUploadSuccess }) {
     setLoading(true);
     setError('');
 
-    const formData = new FormData();
-    formData.append('title', title);
-    formData.append('points', points);
-    formData.append('dateOfEvent', dateOfEvent);
-    formData.append('file', file);
+    let fileToProcess = file; // Start with the original file
+
+    // Check if the file is an image and compress it
+    if (file.type === 'image/png' || file.type === 'image/jpeg') {
+      try {
+        const compressedFile = await imageCompression(file, {
+          maxSizeMB: 0.15, // Max 150KB
+          maxWidthOrHeight: 1920, // Max width/height to maintain aspect ratio
+          useExif: true, // default for exif orientation.
+          fileType: file.type, // to keep original format
+        });
+        console.log('Original file size:', file.size / 1024, 'KB');
+        console.log('Compressed file size:', compressedFile.size / 1024, 'KB');
+        fileToProcess = compressedFile; // Use compressed file if successful
+      } catch (compressionError) {
+        console.error('Image compression failed:', compressionError);
+        // If compression fails, proceed with the original file (fileToProcess remains original 'file')
+      }
+    }
+
+    // Convert the file (original or compressed) to Base64
+    let base64File;
+    try {
+      base64File = await fileToBase64(fileToProcess);
+    } catch (base64Error) {
+      console.error('File to Base64 conversion failed:', base64Error);
+      setError('Failed to process file for upload.');
+      setLoading(false);
+      return;
+    }
+
+    // Create the payload for the backend
+    const payload = {
+      title,
+      points: Number(points),
+      dateOfEvent,
+      file: base64File, // Base64 encoded file
+      fileName: file.name, // Original file name
+      fileType: file.type, // Original file type
+    };
 
     try {
-      await api.post('/upload', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
+      // Send the JSON payload to the backend
+      await api.post('/upload', payload);
       
       setTitle('');
       setPoints('');
       setDateOfEvent('');
       setFile(null);
-      // Reset file input visually
-      document.getElementById('file-upload').value = '';
+      document.getElementById('file-upload').value = ''; // Reset file input visually
       
       onUploadSuccess();
     } catch (err) {
