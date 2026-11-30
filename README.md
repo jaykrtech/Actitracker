@@ -43,7 +43,7 @@ npm run dev
 | `VITE_SUPABASE_URL` | Your Supabase project URL |
 | `VITE_SUPABASE_ANON_KEY` | Your Supabase anon (public) key |
 
-The app throws at start-up if either is missing. To run it against your own Supabase project, apply the SQL files in `supabase/migrations/` in order, using the Supabase SQL editor, and set up Google sign-in. See the [project guide](docs/PROJECT_GUIDE.md).
+The app throws at start-up if either is missing. To run it against your own Supabase project, apply the SQL files in `supabase/migrations/` in order, using the Supabase SQL editor, and set up Google sign-in.
 
 ## Scripts
 
@@ -73,11 +73,11 @@ Run from `frontend/`.
 
 ## Deployment and CI
 
-Every pull request to `main`, and every push to `main` or `dev`, runs GitHub Actions: install, lint, test, build. Work happens on `dev`; `main` is production and is updated through a pull request. Vercel builds `frontend/` and deploys the `main` branch to the live URL (other branches get preview deployments). Details and the settings to check are in the [project guide](docs/PROJECT_GUIDE.md#10-cicd-and-deployment).
+Every pull request to `main`, and every push to `main` or `dev`, runs GitHub Actions: install, lint, test, build. Work happens on `dev`; `main` is production and is updated through a pull request. Vercel builds `frontend/` and deploys the `main` branch to the live URL (other branches get preview deployments). 
 
 ## Documentation
 
-Full explanation of the architecture, rules engine, security model, operations and an FAQ: **[docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md)**. The point rules themselves are in [docs/RULES.md](docs/RULES.md).
+The point rules themselves are in [docs/RULES.md](docs/RULES.md).
 
 ## Privacy
 
