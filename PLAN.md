@@ -29,7 +29,7 @@
 - [x] T2.4 Dashboard grouped by category: per-category progress, counted total vs target, excess shown separately. Accept: manual check.
 
 ## M3 Edit and profile
-- [ ] T3.1 Edit event date/time; points change only by changing activity/criteria, certificate stays required. Accept: tests + manual check.
+- [x] T3.1 Edit event date/time; points change only by changing activity/criteria, certificate stays required. Accept: tests + manual check.
 - [ ] T3.2 Profile: regular (100) / lateral (75) target; per-year 30-point minimum warning. Accept: manual check.
 - [x] T3.3 Delete recalculates; excess can become counted. Accept: tests. (Verified manually: delete recalculates via the engine.)
 
@@ -38,6 +38,7 @@
 - [ ] T4.2 Error handling and loading states; no bare alert().
 - [ ] T4.3 Deploy to Vercel; configure Supabase auth redirect URLs. Accept: login works on live URL.
 - [ ] T4.4 Scheduled keep-alive ping so the Supabase free tier does not pause.
+- [ ] T4.5 DB: allow UPDATE only on event_name and event_datetime (column privileges), so points can't be changed via the API.
 
 ## Backlog (not v1)
 - Google Drive storage option (v1.1)

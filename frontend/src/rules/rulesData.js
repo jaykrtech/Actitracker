@@ -6,6 +6,7 @@
 export const TARGETS = { regular: 100, lateral: 75 }; // G1, CONFIRMED (a target, not a cap)
 export const GROUP_CAPS = { college: 60, ngo: 40 }; // G3/G4
 export const YEARLY_MINIMUM = 30; // G5, CONFIRMED (warning only)
+export const ACADEMIC_YEAR_START_MONTH = 10; // 1-12, CONFIRMED by user: academic year starts in October
 
 export const GROUPS = {
   // PENDING-DEAN: no category is assigned to this group yet, so the cap is not applied.
@@ -389,6 +390,7 @@ export const rules = {
   groups: GROUPS,
   targets: TARGETS,
   yearlyMinimum: YEARLY_MINIMUM,
+  academicYearStartMonth: ACADEMIC_YEAR_START_MONTH,
 };
 
 export default rules;

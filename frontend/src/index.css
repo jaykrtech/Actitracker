@@ -494,3 +494,12 @@ span.status-counted { margin-left: 0.5rem; color: var(--text-secondary); }
 .btn-toggle { background: none; border: none; color: var(--text-secondary); cursor: pointer; padding: 0.25rem 0; font: inherit; }
 .empty-categories ul { list-style: none; padding: 0; margin: 0.5rem 0 0; }
 .empty-categories li { display: flex; justify-content: space-between; padding: 0.3rem 0; border-bottom: 1px solid var(--glass-border-light); }
+
+.profile-banner { display: flex; justify-content: space-between; align-items: center; gap: 1rem; grid-column: 1 / -1; }
+.profile-panel { display: flex; flex-direction: column; gap: 0.75rem; }
+.profile-options { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+.profile-actions { display: flex; gap: 0.75rem; }
+.yearly-progress ul { list-style: none; padding: 0; margin: 0.5rem 0; }
+.yearly-progress li { display: flex; gap: 0.75rem; padding: 0.25rem 0; }
+.yearly-progress li.year-warning { color: var(--warning, #b45309); font-weight: 600; }
+.tag-progress { font-size: 0.8rem; padding: 0 0.5rem; border-radius: 999px; border: 1px solid currentColor; }

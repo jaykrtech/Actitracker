@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import rules, { GROUP_CAPS, TARGETS, YEARLY_MINIMUM } from './rulesData.js';
+import rules, { GROUP_CAPS, TARGETS, YEARLY_MINIMUM, ACADEMIC_YEAR_START_MONTH } from './rulesData.js';
 
 const unique = (ids) => new Set(ids).size === ids.length;
 const activities = rules.categories.flatMap((c) => c.activities.map((a) => ({ c, a })));
@@ -94,5 +94,14 @@ describe('rulesData sanity', () => {
     expect(YEARLY_MINIMUM).toBe(30);
     expect(rules.groups.college.cap).toBe(60);
     expect(rules.groups.ngo.cap).toBe(40);
+  });
+});
+
+describe('academic year config', () => {
+  it('start month is an integer 1-12 and exposed on rules', () => {
+    expect(Number.isInteger(ACADEMIC_YEAR_START_MONTH)).toBe(true);
+    expect(ACADEMIC_YEAR_START_MONTH).toBeGreaterThanOrEqual(1);
+    expect(ACADEMIC_YEAR_START_MONTH).toBeLessThanOrEqual(12);
+    expect(rules.academicYearStartMonth).toBe(ACADEMIC_YEAR_START_MONTH);
   });
 });

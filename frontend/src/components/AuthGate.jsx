@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { isCollegeEmail } from '../lib/auth';
+import { getProfile } from '../lib/profileApi';
+import ProfilePanel from './ProfilePanel';
 
 const REJECT_MESSAGE = 'Please sign in with your @bmsce.ac.in college account.';
 
@@ -8,6 +10,7 @@ function AuthGate({ children }) {
   const [session, setSession] = useState(null);
   const [checking, setChecking] = useState(true);
   const [notice, setNotice] = useState('');
+  const [profileOpen, setProfileOpen] = useState(false);
 
   useEffect(() => {
     const applySession = (next) => {
@@ -64,13 +67,28 @@ function AuthGate({ children }) {
     );
   }
 
+  const profile = getProfile(session.user);
+
+  const handleProfileSaved = async () => {
+    // Refresh so the new metadata reaches the session without a reload.
+    const { data, error } = await supabase.auth.refreshSession();
+    if (!error && data.session) setSession(data.session);
+    setProfileOpen(false);
+  };
+
   return (
     <>
       <div className="user-bar">
         <span>{session.user.email}</span>
+        <button className="btn-view" onClick={() => setProfileOpen((v) => !v)}>Profile</button>
         <button className="btn-view" onClick={() => supabase.auth.signOut()}>Sign out</button>
       </div>
-      {children}
+      {profileOpen && (
+        <div className="app-container">
+          <ProfilePanel profile={profile} onSaved={handleProfileSaved} onCancel={() => setProfileOpen(false)} />
+        </div>
+      )}
+      {children({ profile, openProfile: () => setProfileOpen(true) })}
     </>
   );
 }
