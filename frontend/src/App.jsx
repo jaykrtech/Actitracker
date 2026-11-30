@@ -1,9 +1,10 @@
 // frontend/src/App.jsx
 import { useState, useEffect, useMemo } from 'react';
-import { Home, BarChart2 } from 'lucide-react';
+import { BarChart2 } from 'lucide-react';
 import { listEntries } from './lib/entriesApi';
 import rules from './rules/rulesData';
 import { evaluateEntries } from './rules/engine';
+import { groupByCategory } from './rules/dashboard';
 import UploadForm from './components/UploadForm';
 import CertificateList from './components/CertificateList';
 import RadialGauge from './components/RadialGauge'; // Import RadialGauge
@@ -17,6 +18,12 @@ function Dashboard() {
     () => evaluateEntries(certificates, rules, { target: rules.targets.regular }),
     [certificates],
   );
+
+  const grouped = useMemo(
+    () => groupByCategory(certificates, evaluation, rules),
+    [certificates, evaluation],
+  );
+  const [showEmpty, setShowEmpty] = useState(false);
 
   const fetchCertificates = async () => {
     setLoading(true);
@@ -59,6 +66,12 @@ function Dashboard() {
           label="Total Points Progress" 
         />
 
+        <div className="summary-stats">
+          <div className="stat"><span className="stat-value">{evaluation.totals.counted}</span><span className="stat-label">Counted</span></div>
+          <div className="stat"><span className="stat-value">{evaluation.totals.excess}</span><span className="stat-label">Excess (not counted)</span></div>
+          <div className="stat"><span className="stat-value">{evaluation.totals.remaining}</span><span className="stat-label">Remaining to target</span></div>
+        </div>
+
         {error && <div className="error-message panel">{error}</div>}
 
         <h2 className="panel-title" style={{ marginTop: '2rem' }}>
@@ -69,7 +82,48 @@ function Dashboard() {
         ) : certificates.length === 0 ? (
           <div className="panel empty-state">No certificates uploaded yet.</div>
         ) : (
-          <CertificateList certificates={certificates} results={evaluation.results} onCertificateDelete={fetchCertificates} />
+          <>
+            {grouped.categories.map(({ category, counted, cap, entries }) => (
+              <section className="category-section" key={category.id}>
+                <div className="category-header">
+                  <h3>{category.label}</h3>
+                  <span className="category-count">{counted} / {cap}</span>
+                </div>
+                <div className="progress-track">
+                  <div
+                    className="progress-fill"
+                    style={{ width: `${cap > 0 ? Math.min((counted / cap) * 100, 100) : 0}%` }}
+                  />
+                </div>
+                <CertificateList certificates={entries} results={evaluation.results} onCertificateDelete={fetchCertificates} />
+              </section>
+            ))}
+
+            {grouped.invalid.length > 0 && (
+              <section className="category-section needs-attention">
+                <div className="category-header"><h3>Needs attention</h3></div>
+                <p className="section-note">
+                  These entries don't match the current rules and count 0 points. Delete and re-add them.
+                </p>
+                <CertificateList certificates={grouped.invalid} results={evaluation.results} onCertificateDelete={fetchCertificates} />
+              </section>
+            )}
+          </>
+        )}
+
+        {!loading && grouped.emptyCategories.length > 0 && (
+          <div className="empty-categories">
+            <button className="btn-toggle" onClick={() => setShowEmpty((v) => !v)}>
+              {grouped.emptyCategories.length} categories with no entries yet {showEmpty ? '▲' : '▼'}
+            </button>
+            {showEmpty && (
+              <ul>
+                {grouped.emptyCategories.map((c) => (
+                  <li key={c.id}><span>{c.label}</span><span>0 / {c.cap}</span></li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
       </div>
     </div>
