@@ -1,0 +1,37 @@
+# Name shown in the Actions tab
+name: CI
+
+on:
+  pull_request:
+    branches: [main]        # run on PRs targeting main
+  push:
+    branches: [main, dev]   # run on direct pushes/merges to main or dev
+
+# Least privilege: the workflow token can only read the repo
+permissions:
+  contents: read
+
+# One run per branch/PR at a time; a newer push cancels the older run
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:                       # job id (stable; used by branch protection)
+    name: Lint, test, build # display name; this is the check to require on main
+    runs-on: ubuntu-latest  # GitHub-hosted Linux runner
+    timeout-minutes: 10     # kill hung runs instead of burning minutes
+    defaults:
+      run:
+        working-directory: frontend  # the app lives in frontend/
+    steps:
+      - uses: actions/checkout@v6    # fetch the repo
+      - uses: actions/setup-node@v6  # install Node
+        with:
+          node-version: 24                                   # same major as local
+          cache: npm                                         # cache npm downloads
+          cache-dependency-path: frontend/package-lock.json  # cache key = lockfile
+      - run: npm ci         # clean install exactly from the lockfile
+      - run: npm run lint   # ESLint
+      - run: npm test       # vitest run (single run, never watch)
+      - run: npm run build  # vite build
