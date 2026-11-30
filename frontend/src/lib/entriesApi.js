@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient';
 import { buildFilePath } from './filePath';
+import { fromLocalInputValue } from './datetime';
 
 export { buildFilePath };
 
@@ -23,6 +24,9 @@ export async function createEntry({ file, fields }) {
     throw new Error(`Could not verify your sign-in: ${userError?.message ?? 'no user session'}`);
   }
 
+  const eventDatetimeIso = fromLocalInputValue(fields.event_datetime);
+  if (!eventDatetimeIso) throw new Error('The event date and time are not valid.');
+
   const filePath = buildFilePath(userData.user.id, file.name);
 
   const { error: uploadError } = await supabase.storage
@@ -37,7 +41,7 @@ export async function createEntry({ file, fields }) {
     event_name: fields.event_name,
     points: Number(fields.points),
     units: fields.units === null || fields.units === undefined ? null : Number(fields.units),
-    event_datetime: new Date(fields.event_datetime).toISOString(),
+    event_datetime: eventDatetimeIso,
     supersedes_id: fields.supersedes_id || null,
     file_path: filePath,
   });
@@ -49,6 +53,19 @@ export async function createEntry({ file, fields }) {
       : '';
     throw new Error(`Could not save the entry: ${insertError.message}.${suffix}`);
   }
+}
+
+// Only the event name and date/time can change. Category, activity, criteria, points,
+// units and the file are fixed once an entry exists (delete and re-add to change them).
+export async function updateEntry(id, { event_name, event_datetime }) {
+  const { data, error } = await supabase
+    .from('entries')
+    .update({ event_name, event_datetime })
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw new Error(`Could not update the entry: ${error.message}`);
+  return data;
 }
 
 export async function deleteEntry(entry) {

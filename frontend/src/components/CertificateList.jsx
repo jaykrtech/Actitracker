@@ -1,7 +1,8 @@
 // frontend/src/components/CertificateList.jsx
 import { useState } from 'react';
-import { ExternalLink, Trash2, CalendarDays } from 'lucide-react';
-import { deleteEntry, getViewUrl } from '../lib/entriesApi';
+import { ExternalLink, Trash2, CalendarDays, Pencil } from 'lucide-react';
+import { deleteEntry, getViewUrl, updateEntry } from '../lib/entriesApi';
+import { toLocalInputValue, fromLocalInputValue } from '../lib/datetime';
 import rules from '../rules/rulesData';
 import { findCriteria } from '../rules/engine';
 
@@ -17,6 +18,10 @@ export default function CertificateList({ certificates, results, onCertificateDe
   const [confirmingId, setConfirmingId] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [errors, setErrors] = useState({}); // entry id -> message
+
+  const [editingId, setEditingId] = useState(null);
+  const [editForm, setEditForm] = useState({ name: '', datetime: '' });
+  const [editError, setEditError] = useState('');
 
   const setError = (id, message) => setErrors((prev) => ({ ...prev, [id]: message }));
 
@@ -36,6 +41,50 @@ export default function CertificateList({ certificates, results, onCertificateDe
     } catch (err) {
       if (newTab) newTab.close();
       setError(entry.id, err.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const startEdit = (entry) => {
+    setError(entry.id, '');
+    setEditError('');
+    setConfirmingId(null);
+    setEditForm({
+      name: entry.event_name,
+      datetime: toLocalInputValue(entry.event_datetime) ?? '',
+    });
+    setEditingId(entry.id);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditError('');
+  };
+
+  const handleSave = async (entry) => {
+    const name = editForm.name.trim();
+    if (!name) {
+      setEditError('Event name is required.');
+      return;
+    }
+    if (!editForm.datetime) {
+      setEditError('Date and time of the event are required.');
+      return;
+    }
+    const iso = fromLocalInputValue(editForm.datetime);
+    if (!iso) {
+      setEditError('Date and time of the event are not valid.');
+      return;
+    }
+    setEditError('');
+    setBusyId(entry.id);
+    try {
+      await updateEntry(entry.id, { event_name: name, event_datetime: iso });
+      setEditingId(null);
+      onCertificateDelete(); // Refresh the list (same path as delete)
+    } catch (err) {
+      setEditError(err.message);
     } finally {
       setBusyId(null);
     }
@@ -104,6 +153,41 @@ export default function CertificateList({ certificates, results, onCertificateDe
             >
               <ExternalLink size={18} /> View Document
             </button>
+
+            {editingId === cert.id ? (
+              <div className="edit-area">
+                <label className="form-label" htmlFor={`edit-name-${cert.id}`}>Event name</label>
+                <input
+                  id={`edit-name-${cert.id}`}
+                  className="form-input"
+                  type="text"
+                  value={editForm.name}
+                  onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
+                  disabled={busy}
+                />
+                <label className="form-label" htmlFor={`edit-dt-${cert.id}`}>Date and time of event</label>
+                <input
+                  id={`edit-dt-${cert.id}`}
+                  className="form-input"
+                  type="datetime-local"
+                  value={editForm.datetime}
+                  onChange={(e) => setEditForm((f) => ({ ...f, datetime: e.target.value }))}
+                  disabled={busy}
+                />
+                {editError && <div className="error-message">{editError}</div>}
+                <button onClick={() => handleSave(cert)} className="btn-view" disabled={busy}>
+                  {busy ? 'Saving...' : 'Save'}
+                </button>
+                <button onClick={cancelEdit} className="btn-view" disabled={busy}>Cancel</button>
+                <p className="section-note">
+                  To change category or role, delete this entry and add it again with the certificate.
+                </p>
+              </div>
+            ) : (
+              <button onClick={() => startEdit(cert)} className="btn-view" disabled={busy}>
+                <Pencil size={18} /> Edit
+              </button>
+            )}
 
             {confirmingId === cert.id ? (
               <>

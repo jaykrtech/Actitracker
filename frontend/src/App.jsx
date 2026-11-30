@@ -114,7 +114,7 @@ function Dashboard() {
         {!loading && grouped.emptyCategories.length > 0 && (
           <div className="empty-categories">
             <button className="btn-toggle" onClick={() => setShowEmpty((v) => !v)}>
-              {grouped.emptyCategories.length} categories with no entries yet {showEmpty ? '▲' : '▼'}
+              {grouped.emptyCategories.length} {grouped.emptyCategories.length === 1 ? 'category' : 'categories'} with no entries yet {showEmpty ? '▲' : '▼'}
             </button>
             {showEmpty && (
               <ul>

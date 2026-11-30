@@ -52,3 +52,4 @@ Database: the schema lives in `supabase/migrations/` and is applied manually in 
 - All Supabase calls live in `frontend/src/lib/*Api.js`. Components never import the supabase client directly (`AuthGate` is the one allowed exception, for auth).
 - Counted/excess points are computed by the engine, never stored.
 - No new dependencies without stating why.
+- Commit messages use Conventional Commits: type(scope): summary (Tx.y). Types: feat, fix, refactor, test, docs, chore.

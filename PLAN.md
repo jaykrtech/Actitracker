@@ -26,12 +26,12 @@
 - [x] T2.1 Rules data (frontend/src/rules/rulesData.js) + pure engine (frontend/src/rules/engine.js) implementing docs/RULES.md sections 3–4, with all tests from section 6. PENDING-DEAN items use RULES.md defaults. Accept: `npm test` passes.
 - [x] T2.2 Upload form: Category -> Activity -> Criteria dropdowns, points auto-filled (or entered up to max for assessed), event name required, date+time input, certificate required. Accept: manual check.
 - [x] T2.3 Over-cap entries saved as excess with a notification naming the cap and reason. Accept: manual check + tests.
-- [ ] T2.4 Dashboard grouped by category: per-category progress, counted total vs target, excess shown separately. Accept: manual check.
+- [x] T2.4 Dashboard grouped by category: per-category progress, counted total vs target, excess shown separately. Accept: manual check.
 
 ## M3 Edit and profile
 - [ ] T3.1 Edit event date/time; points change only by changing activity/criteria, certificate stays required. Accept: tests + manual check.
 - [ ] T3.2 Profile: regular (100) / lateral (75) target; per-year 30-point minimum warning. Accept: manual check.
-- [ ] T3.3 Delete recalculates; excess can become counted. Accept: tests.
+- [x] T3.3 Delete recalculates; excess can become counted. Accept: tests. (Verified manually: delete recalculates via the engine.)
 
 ## M4 Hardening and deploy
 - [ ] T4.1 File validation: PDF/JPG/PNG only, size limit (client + bucket). Accept: wrong type/oversize rejected with message.
