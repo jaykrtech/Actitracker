@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { ExternalLink, Trash2, CalendarDays, Pencil } from 'lucide-react';
 import { deleteEntry, getViewUrl, updateEntry } from '../lib/entriesApi';
-import { toLocalInputValue, fromLocalInputValue } from '../lib/datetime';
+import { toLocalInputValue, fromLocalInputValue, formatEventDate } from '../lib/datetime';
 import rules from '../rules/rulesData';
 import { findCriteria } from '../rules/engine';
 
@@ -125,8 +125,8 @@ export default function CertificateList({ certificates, results, onCertificateDe
               <div>
                 <h3 className="card-title">{cert.event_name}</h3>
                 <p className="card-date">
-                  <CalendarDays size={14} />
-                  {new Date(cert.event_datetime).toLocaleString()}
+                  <CalendarDays size={14} aria-hidden="true" />
+                  {formatEventDate(cert.event_datetime)}
                 </p>
               </div>
               <span className="points-badge">{cert.points} pts</span>
@@ -151,7 +151,7 @@ export default function CertificateList({ certificates, results, onCertificateDe
               className="btn-view"
               disabled={busy}
             >
-              <ExternalLink size={18} /> View Document
+              <ExternalLink size={18} aria-hidden="true" /> View Document
             </button>
 
             {editingId === cert.id ? (
@@ -174,7 +174,7 @@ export default function CertificateList({ certificates, results, onCertificateDe
                   onChange={(e) => setEditForm((f) => ({ ...f, datetime: e.target.value }))}
                   disabled={busy}
                 />
-                {editError && <div className="error-message">{editError}</div>}
+                {editError && <div className="error-message" role="alert">{editError}</div>}
                 <button onClick={() => handleSave(cert)} className="btn-view" disabled={busy}>
                   {busy ? 'Saving...' : 'Save'}
                 </button>
@@ -185,7 +185,7 @@ export default function CertificateList({ certificates, results, onCertificateDe
               </div>
             ) : (
               <button onClick={() => startEdit(cert)} className="btn-view" disabled={busy}>
-                <Pencil size={18} /> Edit
+                <Pencil size={18} aria-hidden="true" /> Edit
               </button>
             )}
 
@@ -196,7 +196,7 @@ export default function CertificateList({ certificates, results, onCertificateDe
                   className="btn-view btn-delete"
                   disabled={busy}
                 >
-                  <Trash2 size={18} /> {busy ? 'Deleting...' : 'Confirm delete'}
+                  <Trash2 size={18} aria-hidden="true" /> {busy ? 'Deleting...' : 'Confirm delete'}
                 </button>
                 <button
                   onClick={() => setConfirmingId(null)}
@@ -215,11 +215,11 @@ export default function CertificateList({ certificates, results, onCertificateDe
                 className="btn-view btn-delete" // Reusing btn-view for base styling, adding btn-delete
                 disabled={busy}
               >
-                <Trash2 size={18} /> Delete
+                <Trash2 size={18} aria-hidden="true" /> Delete
               </button>
             )}
 
-            {errors[cert.id] && <div className="error-message">{errors[cert.id]}</div>}
+            {errors[cert.id] && <div className="error-message" role="alert">{errors[cert.id]}</div>}
           </div>
         );
       })}

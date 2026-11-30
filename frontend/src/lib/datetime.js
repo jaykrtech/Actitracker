@@ -18,3 +18,19 @@ export function fromLocalInputValue(localString) {
   if (Number.isNaN(d.getTime())) return null;
   return d.toISOString();
 }
+
+const eventDateFormat = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+// ISO string -> e.g. "5 Mar 2026, 9:04 am" in the browser's local time. Invalid input -> "Unknown date".
+export function formatEventDate(isoString) {
+  if (typeof isoString !== 'string' || isoString.trim() === '') return 'Unknown date';
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return 'Unknown date';
+  return eventDateFormat.format(d);
+}

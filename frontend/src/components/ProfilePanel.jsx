@@ -22,7 +22,7 @@ function ProfilePanel({ profile, onSaved, onCancel }) {
       await saveProfile({ entryType, admissionYear });
       await onSaved();
     } catch (err) {
-      setErrors([err.message]);
+      setErrors([err.message || 'Could not save your profile. Please try again.']);
     } finally {
       setSaving(false);
     }
@@ -45,7 +45,7 @@ function ProfilePanel({ profile, onSaved, onCancel }) {
         Year of admission{' '}
         <input type="number" value={year} onChange={(e) => setYear(e.target.value)} min="2000" step="1" />
       </label>
-      {errors.map((m) => <div className="error-message" key={m}>{m}</div>)}
+      {errors.map((m) => <div className="error-message" role="alert" key={m}>{m}</div>)}
       <div className="profile-actions">
         <button type="submit" className="btn-submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
         <button type="button" className="btn-view" onClick={onCancel} disabled={saving}>Cancel</button>

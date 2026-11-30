@@ -46,7 +46,11 @@ export default function RadialGauge({ currentPoints, targetPoints, label }) {
   const gaugeColor = percentage >= 100 ? 'var(--secondary)' : 'var(--primary)';
 
   return (
-    <div className="radial-gauge-container panel">
+    <div
+      className="radial-gauge-container panel"
+      role="img"
+      aria-label={`${currentPoints} of ${targetPoints} activity points counted`}
+    >
       <svg className="radial-gauge-svg" viewBox="0 0 140 140" style={{ overflow: 'visible' }}>
         <circle
           className="radial-gauge-background-circle"

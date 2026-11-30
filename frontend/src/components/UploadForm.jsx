@@ -31,7 +31,10 @@ export default function UploadForm({ entries, onUploadSuccess }) {
   const [pending, setPending] = useState(null);
   const fileInputRef = useRef(null);
 
-  const setField = (patch) => setForm((prev) => ({ ...prev, ...patch }));
+  const setField = (patch) => {
+    setError('');
+    setForm((prev) => ({ ...prev, ...patch }));
+  };
 
   // Changing a parent resets everything below it.
   const onCategory = (categoryId) =>
@@ -157,7 +160,7 @@ export default function UploadForm({ entries, onUploadSuccess }) {
   return (
     <div className="panel">
       <h2 className="panel-title">
-        <Upload size={24} /> Add New Certificate
+        <Upload size={24} aria-hidden="true" /> Add New Certificate
       </h2>
 
       <form onSubmit={handleSubmit}>
@@ -271,7 +274,7 @@ export default function UploadForm({ entries, onUploadSuccess }) {
               </select>
               {supersedesTarget && (
                 <p className="form-hint info-line">
-                  <Info size={14} /> The earlier entry "{supersedesTarget.event_name}" ({Number(supersedesTarget.points)} pts)
+                  <Info size={14} aria-hidden="true" /> The earlier entry "{supersedesTarget.event_name}" ({Number(supersedesTarget.points)} pts)
                   will stop counting; only the higher stage counts.
                 </p>
               )}
@@ -302,7 +305,7 @@ export default function UploadForm({ entries, onUploadSuccess }) {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Upload Document (PDF/JPEG)</label>
+            <label className="form-label" htmlFor="file-upload">Upload Document (PDF/JPEG)</label>
             <div className="file-upload">
               <input
                 id="file-upload"
@@ -313,13 +316,13 @@ export default function UploadForm({ entries, onUploadSuccess }) {
               />
               {file ? (
                 <>
-                  <FileText size={40} className="file-icon" />
+                  <FileText size={40} className="file-icon" aria-hidden="true" />
                   <p style={{ color: 'var(--text-primary)', fontWeight: 500, marginTop: '0.5rem' }}>{file.name}</p>
                   <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Click to change file</p>
                 </>
               ) : (
                 <>
-                  <Upload size={40} className="file-icon" />
+                  <Upload size={40} className="file-icon" aria-hidden="true" />
                   <p style={{ color: 'var(--text-primary)', fontWeight: 500, marginTop: '0.5rem' }}>Click or drag file here</p>
                   <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Supports PDF, JPG, PNG</p>
                 </>
@@ -328,12 +331,12 @@ export default function UploadForm({ entries, onUploadSuccess }) {
           </div>
         </fieldset>
 
-        {error && <div className="error-message">{error}</div>}
+        {error && <div className="error-message" role="alert">{error}</div>}
 
         {pending ? (
           <div className="cap-warning" role="alert">
             <p className="cap-warning-title">
-              <AlertTriangle size={18} /> This entry will not be fully counted
+              <AlertTriangle size={18} aria-hidden="true" /> This entry will not be fully counted
               ({pending.result.counted} of {pending.result.raw} points)
             </p>
             <ul>

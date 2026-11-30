@@ -11,6 +11,11 @@ function AuthGate({ children }) {
   const [checking, setChecking] = useState(true);
   const [notice, setNotice] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
+  const [sessionError, setSessionError] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
+  const [signInError, setSignInError] = useState('');
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState('');
 
   useEffect(() => {
     const applySession = (next) => {
@@ -24,8 +29,12 @@ function AuthGate({ children }) {
       setSession(next);
     };
 
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) throw error;
       applySession(data.session);
+      setChecking(false);
+    }).catch((err) => {
+      setSessionError(err?.message || 'Could not check your sign-in status.');
       setChecking(false);
     });
 
@@ -37,19 +46,52 @@ function AuthGate({ children }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signIn = () => {
+  const signIn = async () => {
     setNotice('');
-    supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: window.location.origin,
-        queryParams: { hd: 'bmsce.ac.in', prompt: 'select_account' },
-      },
-    });
+    setSignInError('');
+    setSigningIn(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+          queryParams: { hd: 'bmsce.ac.in', prompt: 'select_account' },
+        },
+      });
+      if (error) throw error;
+      // On success the browser is redirected to Google, so stay in the pending state.
+    } catch (err) {
+      setSignInError(err?.message || 'Could not start Google sign-in. Please try again.');
+      setSigningIn(false);
+    }
+  };
+
+  const signOut = async () => {
+    setSignOutError('');
+    setSigningOut(true);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+    } catch (err) {
+      setSignOutError(err?.message || 'Could not sign out. Please try again.');
+    } finally {
+      setSigningOut(false);
+    }
   };
 
   if (checking) {
     return <div className="app-container"><div className="panel empty-state">Loading…</div></div>;
+  }
+
+  if (sessionError) {
+    return (
+      <div className="app-container">
+        <div className="panel auth-panel">
+          <div className="error-message" role="alert">{sessionError}</div>
+          <button className="btn-submit" onClick={() => window.location.reload()}>Try again</button>
+        </div>
+      </div>
+    );
   }
 
   if (!session) {
@@ -60,8 +102,11 @@ function AuthGate({ children }) {
           <p>Your personal certificate and activity point tracker.</p>
         </header>
         <div className="panel auth-panel">
-          {notice && <div className="error-message">{notice}</div>}
-          <button className="btn-submit" onClick={signIn}>Sign in with Google</button>
+          {notice && <div className="error-message" role="alert">{notice}</div>}
+          {signInError && <div className="error-message" role="alert">{signInError}</div>}
+          <button className="btn-submit" onClick={signIn} disabled={signingIn}>
+            {signingIn ? 'Redirecting to Google…' : 'Sign in with Google'}
+          </button>
         </div>
       </div>
     );
@@ -71,8 +116,15 @@ function AuthGate({ children }) {
 
   const handleProfileSaved = async () => {
     // Refresh so the new metadata reaches the session without a reload.
-    const { data, error } = await supabase.auth.refreshSession();
-    if (!error && data.session) setSession(data.session);
+    const refreshFailed = new Error("Saved, but couldn't refresh. Reload the page to see the new target.");
+    let result;
+    try {
+      result = await supabase.auth.refreshSession();
+    } catch {
+      throw refreshFailed;
+    }
+    if (result.error || !result.data.session) throw refreshFailed;
+    setSession(result.data.session);
     setProfileOpen(false);
   };
 
@@ -81,7 +133,10 @@ function AuthGate({ children }) {
       <div className="user-bar">
         <span>{session.user.email}</span>
         <button className="btn-view" onClick={() => setProfileOpen((v) => !v)}>Profile</button>
-        <button className="btn-view" onClick={() => supabase.auth.signOut()}>Sign out</button>
+        <button className="btn-view" onClick={signOut} disabled={signingOut}>
+          {signingOut ? 'Signing out…' : 'Sign out'}
+        </button>
+        {signOutError && <span className="error-message" role="alert">{signOutError}</span>}
       </div>
       {profileOpen && (
         <div className="app-container">

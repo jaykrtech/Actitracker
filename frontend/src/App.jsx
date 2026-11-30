@@ -114,13 +114,16 @@ function Dashboard({ profile, openProfile }) {
           </section>
         )}
 
-        {error && <div className="error-message panel">{error}</div>}
-
         <h2 className="panel-title" style={{ marginTop: '2rem' }}>
-          <BarChart2 size={24} /> Your Certificates
+          <BarChart2 size={24} aria-hidden="true" /> Your Certificates
         </h2>
         {loading ? (
           <div className="panel empty-state">Loading certificates...</div>
+        ) : error ? (
+          <div className="error-message panel" role="alert">
+            <p>{error}</p>
+            <button className="btn-view" onClick={fetchCertificates}>Try again</button>
+          </div>
         ) : certificates.length === 0 ? (
           <div className="panel empty-state">No certificates uploaded yet.</div>
         ) : (
@@ -153,7 +156,7 @@ function Dashboard({ profile, openProfile }) {
           </>
         )}
 
-        {!loading && grouped.emptyCategories.length > 0 && (
+        {!loading && !error && grouped.emptyCategories.length > 0 && (
           <div className="empty-categories">
             <button className="btn-toggle" onClick={() => setShowEmpty((v) => !v)}>
               {grouped.emptyCategories.length} {grouped.emptyCategories.length === 1 ? 'category' : 'categories'} with no entries yet {showEmpty ? '▲' : '▼'}

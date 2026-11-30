@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toLocalInputValue, fromLocalInputValue } from './datetime';
+import { toLocalInputValue, fromLocalInputValue, formatEventDate } from './datetime';
 
 describe('toLocalInputValue', () => {
   it('formats as YYYY-MM-DDTHH:mm', () => {
@@ -42,5 +42,22 @@ describe('round trip', () => {
       expect(toLocalInputValue(fromLocalInputValue(local))).toBe(local);
       expect(fromLocalInputValue(local)).toBe(iso);
     }
+  });
+});
+
+describe('formatEventDate', () => {
+  it('contains the year and is not the raw ISO string', () => {
+    const iso = new Date(2026, 2, 5, 9, 4).toISOString();
+    const out = formatEventDate(iso);
+    expect(out).toContain('2026');
+    expect(out).not.toBe(iso);
+    expect(out).not.toContain('T');
+  });
+
+  it('returns "Unknown date" for invalid input', () => {
+    expect(formatEventDate('not a date')).toBe('Unknown date');
+    expect(formatEventDate('')).toBe('Unknown date');
+    expect(formatEventDate(null)).toBe('Unknown date');
+    expect(formatEventDate(undefined)).toBe('Unknown date');
   });
 });
