@@ -102,11 +102,18 @@ function AuthGate({ children }) {
           <p>Your personal certificate and activity point tracker.</p>
         </header>
         <div className="panel auth-panel">
+          <p className="auth-about">
+            Actitracker helps BMSCE students track their AICTE activity points against the
+            college's rules. Upload your certificates, see how many points count in each
+            category, and check progress towards your target. Sign in with your @bmsce.ac.in
+            Google account. This is a student project, not an official BMSCE service.
+          </p>
           {notice && <div className="error-message" role="alert">{notice}</div>}
           {signInError && <div className="error-message" role="alert">{signInError}</div>}
           <button className="btn-submit" onClick={signIn} disabled={signingIn}>
             {signingIn ? 'Redirecting to Google…' : 'Sign in with Google'}
           </button>
+          <p className="auth-footer"><a href="/privacy.html">Privacy policy</a></p>
         </div>
       </div>
     );

@@ -43,6 +43,7 @@ Database: the schema lives in `supabase/migrations/` and is applied manually in 
 - Numeric columns from Supabase can arrive as strings; wrap them in `Number()` before doing arithmetic.
 - Never put the `service_role` key in the frontend. Only the anon key is used, and RLS does the enforcement.
 - Storage paths must be `<user_id>/<file>`; the storage RLS policies match on the first folder.
+- Account deletion requests: deleting the auth user cascades entries rows but NOT storage files — also delete the user's folder `<user_id>/` in the `entry-files` bucket.
 
 ## Conventions (must follow)
 
