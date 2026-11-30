@@ -37,7 +37,7 @@
 - [x] T4.0 DB: column privileges, UPDATE only on event_name and event_datetime so points can't be changed via the API (committed as T4.5, 1c084e4).
 - [x] T4.1 File validation: PDF/JPG/PNG only, size limit (client + bucket). Accept: wrong type/oversize rejected with message.
 - [x] T4.2 Error handling and loading states; no bare alert().
-- [ ] T4.3 CI workflow (.github/workflows/ci.yml): lint, test, build on PRs to main and pushes to main/dev.
+- [x] T4.3 CI workflow (.github/workflows/ci.yml): lint, test, build on PRs to main and pushes to main/dev.
 - [ ] T4.4 PR dev→main + branch protection on main (require "Lint, test, build").
 - [ ] T4.5 Deploy to Vercel from main; Supabase Site/Redirect URLs; Google OAuth JS origins; publish consent screen. Accept: login works on live URL.
 - [ ] T4.6 Keep-alive scheduled job so the Supabase free tier does not pause.
