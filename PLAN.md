@@ -23,7 +23,7 @@
 
 ## M2 Rules engine
 - [x] T2.0 Rules spec in docs/RULES.md + architecture conventions.
-- [ ] T2.1 Rules data (frontend/src/rules/rulesData.js) + pure engine (frontend/src/rules/engine.js) implementing docs/RULES.md sections 3–4, with all tests from section 6. PENDING-DEAN items use RULES.md defaults. Accept: `npm test` passes.
+- [x] T2.1 Rules data (frontend/src/rules/rulesData.js) + pure engine (frontend/src/rules/engine.js) implementing docs/RULES.md sections 3–4, with all tests from section 6. PENDING-DEAN items use RULES.md defaults. Accept: `npm test` passes.
 - [ ] T2.2 Upload form: Category -> Activity -> Criteria dropdowns, points auto-filled (or entered up to max for assessed), event name required, date+time input, certificate required. Accept: manual check.
 - [ ] T2.3 Over-cap entries saved as excess with a notification naming the cap and reason. Accept: manual check + tests.
 - [ ] T2.4 Dashboard grouped by category: per-category progress, counted total vs target, excess shown separately. Accept: manual check.

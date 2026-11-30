@@ -59,7 +59,7 @@ Input: all of a user's entries and the rules. Output: one result per entry, plus
      - `counted` if excess = 0. This includes a valid 0-point entry.
      - `partial` if counted > 0 and excess > 0
      - `excess` if counted = 0 and raw > 0
-   - For `partial` and `excess`, the reason names **every** cap that was the limiting one, e.g. `Category "NSS & club activities" maximum of 20 reached (20/20)`.
+   - For `partial` and `excess`, the reason names **every** cap that was the limiting one, e.g. `Category "NSS & club activities" maximum is 20; 20 already counted before this entry.` (format: `<Kind> "<label>" maximum is N; U already counted before this entry.`)
    - Subtract `counted` from every cap involved.
 6. **Totals:** the counted total, counted per category, counted per group, the excess total, and remaining = max(0, target − counted total).
 

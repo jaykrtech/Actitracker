@@ -64,6 +64,12 @@ describe('rulesData sanity', () => {
     for (const c of rules.categories) expect(c.group).toBeNull();
   });
 
+  it('every category.group is null or a key of rules.groups', () => {
+    for (const c of rules.categories) {
+      if (c.group !== null) expect(Object.keys(rules.groups), c.id).toContain(c.group);
+    }
+  });
+
   it('PHASESHIFT and UTSAV have identical criteria IDs and points', () => {
     const roles = (id) => rules.categories.find((c) => c.id === id).activities[0].criteria.map(({ id, points }) => [id, points]);
     expect(roles('fest_utsav')).toEqual(roles('fest_phaseshift'));

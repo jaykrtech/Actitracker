@@ -2,8 +2,18 @@
 import { useState } from 'react';
 import { ExternalLink, Trash2, CalendarDays } from 'lucide-react';
 import { deleteEntry, getViewUrl } from '../lib/entriesApi';
+import rules from '../rules/rulesData';
+import { findCriteria } from '../rules/engine';
 
-export default function CertificateList({ certificates, onCertificateDelete }) {
+const STATUS_LABELS = {
+  counted: 'Counted',
+  partial: 'Partial',
+  excess: 'Excess',
+  superseded: 'Superseded',
+  invalid: 'Invalid',
+};
+
+export default function CertificateList({ certificates, results, onCertificateDelete }) {
   const [confirmingId, setConfirmingId] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [errors, setErrors] = useState({}); // entry id -> message
@@ -49,6 +59,13 @@ export default function CertificateList({ certificates, onCertificateDelete }) {
     <div className="certificate-grid">
       {certificates.map((cert, index) => {
         const busy = busyId === cert.id;
+        const found = findCriteria(rules, cert.category_id, cert.activity_id, cert.criteria_id);
+        const labels = [
+          found.category?.label ?? cert.category_id,
+          found.activity?.label ?? cert.activity_id,
+          found.criteria?.label ?? cert.criteria_id,
+        ].filter(Boolean);
+        const result = results?.[cert.id];
         return (
           <div
             className="certificate-card"
@@ -65,6 +82,20 @@ export default function CertificateList({ certificates, onCertificateDelete }) {
               </div>
               <span className="points-badge">{cert.points} pts</span>
             </div>
+
+            <p className="card-labels">{labels.join(' › ')}</p>
+
+            {result && (
+              <div className="card-status">
+                <span className={`status-badge status-${result.status}`}>{STATUS_LABELS[result.status]}</span>
+                {result.status !== 'counted' && result.status !== 'invalid' && (
+                  <span className="status-counted">counted {result.counted} of {result.raw}</span>
+                )}
+                {result.reasons.length > 0 && (
+                  <p className="status-reasons">{result.reasons.join(' ')}</p>
+                )}
+              </div>
+            )}
 
             <button
               onClick={() => handleView(cert)}

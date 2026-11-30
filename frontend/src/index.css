@@ -458,3 +458,21 @@ body {
   color: var(--text-secondary);
   font-size: 0.9rem;
 }
+
+/* Rules-driven form and entry status */
+.points-readonly { color: var(--text-primary); font-weight: 600; margin: 0; }
+.form-hint { color: var(--text-secondary); font-size: 0.85rem; margin: 0.35rem 0 0; }
+.info-line { display: flex; gap: 0.4rem; align-items: flex-start; }
+.cap-warning { border: 1px solid var(--error); border-radius: 8px; padding: 1rem; margin-top: 1rem; }
+.cap-warning-title { display: flex; gap: 0.4rem; align-items: center; font-weight: 600; margin: 0 0 0.5rem; }
+.cap-warning ul { margin: 0 0 1rem; padding-left: 1.2rem; color: var(--text-secondary); }
+.cap-warning-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.card-labels { color: var(--text-secondary); font-size: 0.85rem; margin: 0.5rem 0; }
+.card-status { margin-bottom: 0.75rem; font-size: 0.85rem; }
+.status-badge { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 999px; font-weight: 600; border: 1px solid currentColor; }
+.status-counted { color: var(--secondary); }
+.status-partial, .status-excess { color: #f39c12; }
+.status-superseded { color: var(--text-secondary); }
+.status-invalid { color: var(--error); }
+span.status-counted { margin-left: 0.5rem; color: var(--text-secondary); }
+.status-reasons { color: var(--text-secondary); margin: 0.4rem 0 0; }

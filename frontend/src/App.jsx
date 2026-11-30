@@ -1,7 +1,9 @@
 // frontend/src/App.jsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Home, BarChart2 } from 'lucide-react';
 import { listEntries } from './lib/entriesApi';
+import rules from './rules/rulesData';
+import { evaluateEntries } from './rules/engine';
 import UploadForm from './components/UploadForm';
 import CertificateList from './components/CertificateList';
 import RadialGauge from './components/RadialGauge'; // Import RadialGauge
@@ -11,8 +13,10 @@ function Dashboard() {
   const [certificates, setCertificates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [totalPoints, setTotalPoints] = useState(0); // State for total points
-  const targetPointsGoal = 100; // Define a target goal for the gauge
+  const evaluation = useMemo(
+    () => evaluateEntries(certificates, rules, { target: rules.targets.regular }),
+    [certificates],
+  );
 
   const fetchCertificates = async () => {
     setLoading(true);
@@ -20,9 +24,6 @@ function Dashboard() {
     try {
       const entries = await listEntries();
       setCertificates(entries);
-      // numeric columns can arrive as strings, so coerce before summing
-      const sumPoints = entries.reduce((sum, entry) => sum + Number(entry.points), 0);
-      setTotalPoints(sumPoints);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -47,14 +48,14 @@ function Dashboard() {
 
       {/* Main Content Area */}
       <div className="left-panel-area">
-        <UploadForm onUploadSuccess={handleUploadSuccess} />
+        <UploadForm entries={certificates} onUploadSuccess={handleUploadSuccess} />
       </div>
 
       <div className="right-panel-area">
         {/* Radial Gauge Component */}
         <RadialGauge 
-          currentPoints={totalPoints} 
-          targetPoints={targetPointsGoal} 
+          currentPoints={evaluation.totals.counted}
+          targetPoints={rules.targets.regular}
           label="Total Points Progress" 
         />
 
@@ -68,7 +69,7 @@ function Dashboard() {
         ) : certificates.length === 0 ? (
           <div className="panel empty-state">No certificates uploaded yet.</div>
         ) : (
-          <CertificateList certificates={certificates} onCertificateDelete={fetchCertificates} />
+          <CertificateList certificates={certificates} results={evaluation.results} onCertificateDelete={fetchCertificates} />
         )}
       </div>
     </div>

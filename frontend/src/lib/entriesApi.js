@@ -5,8 +5,6 @@ export { buildFilePath };
 
 const BUCKET = 'entry-files';
 const SIGNED_URL_SECONDS = 600; // 10 minutes
-// Placeholder until categories exist (PLAN.md T2.2).
-const PLACEHOLDER_ID = 'uncategorized';
 
 export async function listEntries() {
   const { data, error } = await supabase
@@ -17,7 +15,9 @@ export async function listEntries() {
   return data;
 }
 
-export async function createEntry({ file, eventName, points, eventDatetime }) {
+// `fields` comes from buildDraft (src/rules/entryDraft.js): category_id, activity_id, criteria_id,
+// event_name, points, units, event_datetime, supersedes_id.
+export async function createEntry({ file, fields }) {
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData?.user) {
     throw new Error(`Could not verify your sign-in: ${userError?.message ?? 'no user session'}`);
@@ -31,11 +31,14 @@ export async function createEntry({ file, eventName, points, eventDatetime }) {
   if (uploadError) throw new Error(`Could not upload the file: ${uploadError.message}`);
 
   const { error: insertError } = await supabase.from('entries').insert({
-    category_id: PLACEHOLDER_ID,
-    activity_id: PLACEHOLDER_ID,
-    event_name: eventName,
-    points: Number(points),
-    event_datetime: new Date(eventDatetime).toISOString(),
+    category_id: fields.category_id,
+    activity_id: fields.activity_id,
+    criteria_id: fields.criteria_id,
+    event_name: fields.event_name,
+    points: Number(fields.points),
+    units: fields.units === null || fields.units === undefined ? null : Number(fields.units),
+    event_datetime: new Date(fields.event_datetime).toISOString(),
+    supersedes_id: fields.supersedes_id || null,
     file_path: filePath,
   });
 
