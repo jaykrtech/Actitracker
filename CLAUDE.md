@@ -44,6 +44,9 @@ Database: the schema lives in `supabase/migrations/` and is applied manually in 
 - Never put the `service_role` key in the frontend. Only the anon key is used, and RLS does the enforcement.
 - Storage paths must be `<user_id>/<file>`; the storage RLS policies match on the first folder.
 - Account deletion requests: deleting the auth user cascades entries rows but NOT storage files — also delete the user's folder `<user_id>/` in the `entry-files` bucket.
+- `.github/workflows/keep-alive.yml` pings every 3 days via the RPC `public.keep_alive()`, NOT a table, because anon has no table privileges. It needs repo secrets `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+- Migrations, including `003_keep_alive_rpc.sql`, are applied by hand in the Supabase SQL editor.
+- Scheduled workflows only run from `main`, and GitHub disables them after 60 days of repo inactivity.
 
 ## Conventions (must follow)
 

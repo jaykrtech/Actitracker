@@ -40,7 +40,7 @@
 - [x] T4.3 CI workflow (.github/workflows/ci.yml): lint, test, build on PRs to main and pushes to main/dev.
 - [x] T4.4 PR dev→main + branch protection on main (require "Lint, test, build").
 - [x] T4.5 Deploy to Vercel from main; Supabase Site/Redirect URLs; Google OAuth JS origins; publish consent screen. Accept: login works on live URL.
-- [ ] T4.6 Keep-alive scheduled job so the Supabase free tier does not pause.
+- [x] T4.6 Keep-alive scheduled job so the Supabase free tier does not pause.
 - [ ] T4.7 Friendly network error text ("Couldn't reach the server…" instead of "TypeError: Failed to fetch").
 - [ ] T4.8 Live smoke test with 2 college accounts.
 
