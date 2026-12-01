@@ -41,8 +41,8 @@
 - [x] T4.4 PR dev→main + branch protection on main (require "Lint, test, build").
 - [x] T4.5 Deploy to Vercel from main; Supabase Site/Redirect URLs; Google OAuth JS origins; publish consent screen. Accept: login works on live URL.
 - [x] T4.6 Keep-alive scheduled job so the Supabase free tier does not pause.
-- [ ] T4.7 Friendly network error text ("Couldn't reach the server…" instead of "TypeError: Failed to fetch").
-- [ ] T4.8 Live smoke test with 2 college accounts.
+- [x] T4.7 Friendly network error text ("Couldn't reach the server…" instead of "TypeError: Failed to fetch").
+- [x] T4.8 Live smoke test with 2 college accounts.
 
 ## Backlog (not v1)
 - Google Drive storage option (v1.1)
@@ -51,3 +51,4 @@
 - Installable PWA
 - Backups
 - Review npm audit (11 vulns, 8 high): run `npm audit --omit=dev`, fix runtime ones before T4.5 deploy. (done: 781e47c, npm audit fix, 0 vulnerabilities)
+- If a save fails offline, the friendly network message replaces the 'uploaded file could not be cleaned up' note (T4.7 known limitation).
