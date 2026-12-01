@@ -116,6 +116,7 @@ export default function UploadForm({ entries, onUploadSuccess }) {
           fileToUpload = await imageCompression(file, {
             maxSizeMB: 0.15, // Max 150KB
             maxWidthOrHeight: 1920,
+            useWebWorker: false,
             useExif: true,
             fileType: file.type,
           });
