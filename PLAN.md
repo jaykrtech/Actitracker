@@ -38,8 +38,8 @@
 - [x] T4.1 File validation: PDF/JPG/PNG only, size limit (client + bucket). Accept: wrong type/oversize rejected with message.
 - [x] T4.2 Error handling and loading states; no bare alert().
 - [x] T4.3 CI workflow (.github/workflows/ci.yml): lint, test, build on PRs to main and pushes to main/dev.
-- [ ] T4.4 PR dev→main + branch protection on main (require "Lint, test, build").
-- [ ] T4.5 Deploy to Vercel from main; Supabase Site/Redirect URLs; Google OAuth JS origins; publish consent screen. Accept: login works on live URL.
+- [x] T4.4 PR dev→main + branch protection on main (require "Lint, test, build").
+- [x] T4.5 Deploy to Vercel from main; Supabase Site/Redirect URLs; Google OAuth JS origins; publish consent screen. Accept: login works on live URL.
 - [ ] T4.6 Keep-alive scheduled job so the Supabase free tier does not pause.
 - [ ] T4.7 Friendly network error text ("Couldn't reach the server…" instead of "TypeError: Failed to fetch").
 - [ ] T4.8 Live smoke test with 2 college accounts.
@@ -50,4 +50,4 @@
 - Export all my data
 - Installable PWA
 - Backups
-- Review npm audit (11 vulns, 8 high): run `npm audit --omit=dev`, fix runtime ones before T4.5 deploy.
+- Review npm audit (11 vulns, 8 high): run `npm audit --omit=dev`, fix runtime ones before T4.5 deploy. (done: 781e47c, npm audit fix, 0 vulnerabilities)
