@@ -2,7 +2,7 @@
 
 This is the single source of truth for how activity points are calculated.
 Source: BMSCE Dean–Student Affairs, "Guidelines for evaluating the AICTE activities of students towards earning activity points".
-Status markers: **CONFIRMED** = verified by the user. **PENDING-DEAN** = asked of the Dean, Student Affairs (email sent 2026-11-29). Until answered, the code uses the stated default and marks it with a `PENDING-DEAN` comment.
+Status markers: **CONFIRMED** = verified by the user. **ASSUMED** = a current default that has not been verified. **PENDING-DEAN** = asked of the Dean, Student Affairs (email sent 2026-11-29). Until answered, the code uses the stated default and marks it with a `PENDING-DEAN` comment.
 
 > **IDs are permanent and scoped.**
 > - Category, activity and criteria IDs are stored in the database. Never rename or reuse an ID.
@@ -34,6 +34,7 @@ Status markers: **CONFIRMED** = verified by the user. **PENDING-DEAN** = asked o
 | G6 | Report submission | 0 points. Not selectable. | CONFIRMED |
 | G7 | Stages of the same work | Only activities marked `stages: true` (publication, patent, exam) allow an entry to upgrade an earlier entry of the **same activity** (`supersedes_id`). Within a stage group, only the highest-points entry counts. | CONFIRMED |
 | G8 | Rounding | perUnit points = floor(units × pointsPerUnit ÷ step) × step. The units themselves are not rounded. Calculate in whole tenths of a point (integers) to avoid floating-point errors, e.g. ₹38,000 = 38 tenths = 3.8. Sponsorship step: **default 0.1** (see the `sponsorship` category). | PENDING-DEAN (sponsorship step only) |
+| G9 | Academic year start | October (`academicYearStartMonth = 10`), the current default. Used for the per-year view and the yearly minimum (G5). | ASSUMED |
 
 ## 3. Calculation algorithm (engine)
 

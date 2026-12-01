@@ -1,4 +1,6 @@
 # ActiTracker v1 Plan
+> This is the historical v1 plan, kept for reference. For current behaviour see README.md, CHANGELOG.md and docs/RULES.md.
+
 ## Decisions
 - Remove the Express backend. Frontend (React+Vite) talks to Supabase directly with supabase-js.
 - Supabase Auth, Google sign-in only, restricted to @bmsce.ac.in (enforced in database RLS policies, not just the UI).
@@ -9,7 +11,6 @@
 - Same work at multiple stages (paper submitted -> published, patent filed -> granted): only the highest stage counts. Later entry links to the earlier one.
 - Counted vs excess points are COMPUTED from all entries ordered by event date, never stored.
 - Open rule questions (60 college / 40 NGO grouping, project "winner", DPC points, seminars vs value-added courses, sponsorship rounding) are pending with the Dean. Do not guess them in code.
-- Existing data in Supabase may be deleted.
 - Hosting: Vercel (frontend) + Supabase free tier.
 
 ## M0 Cleanup and test setup
@@ -29,7 +30,7 @@
 - [x] T2.4 Dashboard grouped by category: per-category progress, counted total vs target, excess shown separately. Accept: manual check.
 
 ## M3 Edit and profile
-- [x] T3.1 Edit event date/time; points change only by changing activity/criteria, certificate stays required. Accept: tests + manual check.
+- [x] T3.1 Edit event name and date/time only; to change points, delete the entry and add it again (certificate stays required). Accept: tests + manual check.
 - [x] T3.2 Profile: regular (100) / lateral (75) target; per-year 30-point minimum warning. Accept: manual check.
 - [x] T3.3 Delete recalculates; excess can become counted. Accept: tests. (Verified manually: delete recalculates via the engine.)
 
@@ -39,10 +40,13 @@
 - [x] T4.2 Error handling and loading states; no bare alert().
 - [x] T4.3 CI workflow (.github/workflows/ci.yml): lint, test, build on PRs to main and pushes to main/dev.
 - [x] T4.4 PR dev→main + branch protection on main (require "Lint, test, build").
+- [x] Dependency audit before the T4.5 deploy: `npm audit fix`, 0 vulnerabilities (781e47c).
 - [x] T4.5 Deploy to Vercel from main; Supabase Site/Redirect URLs; Google OAuth JS origins; publish consent screen. Accept: login works on live URL.
 - [x] T4.6 Keep-alive scheduled job so the Supabase free tier does not pause.
 - [x] T4.7 Friendly network error text ("Couldn't reach the server…" instead of "TypeError: Failed to fetch").
 - [x] T4.8 Live smoke test with 2 college accounts.
+- [x] T4.9 Documentation corrections.
+- [x] T4.10 v1.0.1 privacy fix: image compression no longer loads a script from a third-party CDN.
 
 ## Backlog (not v1)
 - Google Drive storage option (v1.1)
@@ -50,5 +54,4 @@
 - Export all my data
 - Installable PWA
 - Backups
-- Review npm audit (11 vulns, 8 high): run `npm audit --omit=dev`, fix runtime ones before T4.5 deploy. (done: 781e47c, npm audit fix, 0 vulnerabilities)
 - If a save fails offline, the friendly network message replaces the 'uploaded file could not be cleaned up' note (T4.7 known limitation).

@@ -45,7 +45,7 @@ First release: a personal activity-points tracker.
 
 ### Known limitations
 
-- v1 is a prototype in which students enter their own points. It is not for real student use. v2, with an approval workflow and roles, is planned.
+- Unofficial personal tool: points are self-entered and are not an official record. An approval workflow with roles is planned.
 - Caps are not enforced on the server.
 - Some activity-point rules are awaiting confirmation from the college; the app uses the defaults in `docs/RULES.md`.
 - If a save fails offline, the friendly network message replaces the "uploaded file could not be cleaned up" note.

@@ -26,7 +26,7 @@
 <body>
   <main>
     <h1>Actitracker – Privacy Policy</h1>
-    <p class="meta">Last updated: 30 November 2026 · <a href="/">Back to Actitracker</a></p>
+    <p class="meta">Last updated: 1 December 2026 · <a href="/">Back to Actitracker</a></p>
 
     <h2>Who runs Actitracker</h2>
     <p>Actitracker is a student project by Jay Kumar. It is not an official BMSCE service. Contact: <a href="mailto:jkjwork@protonmail.com">jkjwork@protonmail.com</a>.</p>
@@ -38,15 +38,32 @@
     <p>You sign in with Google, restricted to @bmsce.ac.in accounts. We request only the <code>email</code>, <code>profile</code> and <code>openid</code> scopes, so we receive your name, email address and profile picture link. We use them only to sign you in and identify your account. The app itself only displays your email address. We do not access any other Google data, such as Drive, Gmail or contacts.</p>
 
     <h2>What we store</h2>
+    <p>Account data, held by Supabase's sign-in service (Supabase Auth):</p>
     <ul>
-      <li>The activity entries you add: category, activity, event name, points, units and event date.</li>
-      <li>The certificate files you upload (PDF, JPG or PNG).</li>
-      <li>Your profile settings: regular or lateral entry, and year of admission.</li>
-      <li>Your sign-in session, which your browser keeps in local storage so you stay signed in.</li>
+      <li>Your name, email address and profile picture link as received from Google, your Google account identifier, and an account ID assigned by Supabase.</li>
+      <li>Your profile settings, saved in your account's user metadata: regular or lateral entry, and year of admission.</li>
+      <li>Timestamps and sign-in records, such as when your account was created and last signed in. Session records can include your IP address and browser details.</li>
+    </ul>
+    <p>If you try to sign in with a Google account outside bmsce.ac.in, an account record with its Google details can still be created. The app signs that account out, and it is given no access to entries or files.</p>
+    <p>For each activity entry you add:</p>
+    <ul>
+      <li>Category, activity, criteria, event name, points, units (for activities counted per unit) and event date and time.</li>
+      <li>A link to the earlier entry, if this one upgrades it.</li>
+      <li>An entry ID, your account ID, the storage path of the certificate, and when the entry was created and last updated.</li>
+    </ul>
+    <p>For each certificate you upload (PDF, JPG or PNG):</p>
+    <ul>
+      <li>The file and everything in it. Images are compressed in your browser first when possible, but this is not guaranteed to remove hidden details such as location data.</li>
+      <li>A storage path made of your account ID, a random ID and your file's name (some characters are replaced and long names are shortened).</li>
+      <li>File details such as size, type and upload time.</li>
+    </ul>
+    <p>In your browser:</p>
+    <ul>
+      <li>Your sign-in session, kept in local storage so you stay signed in. It includes sign-in tokens and your account data.</li>
     </ul>
 
     <h2>Where it is stored and who can see it</h2>
-    <p>Your data is stored in Supabase (a database and a private storage bucket). Row-level security means other users cannot read or change your entries or files, and certificates open only through short-lived private links. As the administrator of the database, the developer can technically access stored data for maintenance. The app is hosted on Vercel; Supabase and Vercel may keep standard server logs such as IP addresses.</p>
+    <p>Your data is stored in Supabase (a database and a private storage bucket). Row-level security means other users cannot read or change your entries or files through their accounts. Certificates open through signed links that last 10 minutes. A signed link works for anyone who holds it until it expires, so do not share it. As the administrator of the database, the developer can technically access stored data for maintenance. The app is hosted on Vercel; Supabase and Vercel may keep standard server logs such as IP addresses.</p>
 
     <h2>What we don't do</h2>
     <p>We do not sell or share your data. We show no ads and run no analytics or tracking.</p>
