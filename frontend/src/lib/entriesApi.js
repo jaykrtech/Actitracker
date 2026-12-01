@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
 import { buildFilePath } from './filePath';
 import { fromLocalInputValue } from './datetime';
+import { userMessage } from './errors';
 
 export { buildFilePath };
 
@@ -12,7 +13,7 @@ export async function listEntries() {
     .from('entries')
     .select('*')
     .order('event_datetime', { ascending: false });
-  if (error) throw new Error(`Could not load entries: ${error.message}`);
+  if (error) throw new Error(userMessage(error, `Could not load entries: ${error.message}`));
   return data;
 }
 
@@ -21,7 +22,9 @@ export async function listEntries() {
 export async function createEntry({ file, fields }) {
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData?.user) {
-    throw new Error(`Could not verify your sign-in: ${userError?.message ?? 'no user session'}`);
+    throw new Error(
+      userMessage(userError, `Could not verify your sign-in: ${userError?.message ?? 'no user session'}`),
+    );
   }
 
   const eventDatetimeIso = fromLocalInputValue(fields.event_datetime);
@@ -32,7 +35,7 @@ export async function createEntry({ file, fields }) {
   const { error: uploadError } = await supabase.storage
     .from(BUCKET)
     .upload(filePath, file, { contentType: file.type, upsert: false });
-  if (uploadError) throw new Error(`Could not upload the file: ${uploadError.message}`);
+  if (uploadError) throw new Error(userMessage(uploadError, `Could not upload the file: ${uploadError.message}`));
 
   const { error: insertError } = await supabase.from('entries').insert({
     category_id: fields.category_id,
@@ -51,7 +54,9 @@ export async function createEntry({ file, fields }) {
     const suffix = cleanupError
       ? ` The uploaded file could not be cleaned up either (${cleanupError.message}).`
       : '';
-    throw new Error(`Could not save the entry: ${insertError.message}.${suffix}`);
+    throw new Error(
+      userMessage(insertError, `Could not save the entry: ${insertError.message}.${suffix}`),
+    );
   }
 }
 
@@ -64,19 +69,26 @@ export async function updateEntry(id, { event_name, event_datetime }) {
     .eq('id', id)
     .select()
     .single();
-  if (error) throw new Error(`Could not update the entry: ${error.message}`);
+  if (error) throw new Error(userMessage(error, `Could not update the entry: ${error.message}`));
   return data;
 }
 
 export async function deleteEntry(entry) {
   const { error: removeError } = await supabase.storage.from(BUCKET).remove([entry.file_path]);
   if (removeError) {
-    throw new Error(`Could not delete the file, entry kept: ${removeError.message}`);
+    throw new Error(
+      userMessage(removeError, `Could not delete the file, entry kept: ${removeError.message}`),
+    );
   }
 
   const { error: deleteError } = await supabase.from('entries').delete().eq('id', entry.id);
   if (deleteError) {
-    throw new Error(`The file was deleted but the entry could not be removed: ${deleteError.message}`);
+    throw new Error(
+      userMessage(
+        deleteError,
+        `The file was deleted but the entry could not be removed: ${deleteError.message}`,
+      ),
+    );
   }
 }
 
@@ -84,6 +96,6 @@ export async function getViewUrl(filePath) {
   const { data, error } = await supabase.storage
     .from(BUCKET)
     .createSignedUrl(filePath, SIGNED_URL_SECONDS);
-  if (error) throw new Error(`Could not open the file: ${error.message}`);
+  if (error) throw new Error(userMessage(error, `Could not open the file: ${error.message}`));
   return data.signedUrl;
 }

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { isCollegeEmail } from '../lib/auth';
 import { getProfile } from '../lib/profileApi';
+import { userMessage } from '../lib/errors';
 import ProfilePanel from './ProfilePanel';
 
 const REJECT_MESSAGE = 'Please sign in with your @bmsce.ac.in college account.';
@@ -34,7 +35,7 @@ function AuthGate({ children }) {
       applySession(data.session);
       setChecking(false);
     }).catch((err) => {
-      setSessionError(err?.message || 'Could not check your sign-in status.');
+      setSessionError(userMessage(err, err?.message || 'Could not check your sign-in status.'));
       setChecking(false);
     });
 
@@ -61,7 +62,9 @@ function AuthGate({ children }) {
       if (error) throw error;
       // On success the browser is redirected to Google, so stay in the pending state.
     } catch (err) {
-      setSignInError(err?.message || 'Could not start Google sign-in. Please try again.');
+      setSignInError(
+        userMessage(err, err?.message || 'Could not start Google sign-in. Please try again.'),
+      );
       setSigningIn(false);
     }
   };
@@ -73,7 +76,7 @@ function AuthGate({ children }) {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
     } catch (err) {
-      setSignOutError(err?.message || 'Could not sign out. Please try again.');
+      setSignOutError(userMessage(err, err?.message || 'Could not sign out. Please try again.'));
     } finally {
       setSigningOut(false);
     }

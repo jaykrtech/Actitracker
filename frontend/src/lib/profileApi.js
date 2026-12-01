@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { userMessage } from './errors';
 
 const ENTRY_TYPES = ['regular', 'lateral'];
 
@@ -30,6 +31,6 @@ export async function saveProfile({ entryType, admissionYear }) {
   const { data, error } = await supabase.auth.updateUser({
     data: { entry_type: entryType, admission_year: admissionYear },
   });
-  if (error) throw new Error(`Could not save your profile: ${error.message}`);
+  if (error) throw new Error(userMessage(error, `Could not save your profile: ${error.message}`));
   return data.user;
 }
