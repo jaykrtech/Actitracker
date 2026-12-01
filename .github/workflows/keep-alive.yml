@@ -16,18 +16,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5      # kill hung runs instead of burning minutes
     steps:
-      - name: Cheap REST read against entries
+      - name: Call keep_alive RPC
         env:
           # Passed via env (not interpolated into the script); secrets are masked in logs
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          # RLS hides rows from anon, so an empty "[]" with HTTP 200 is the expected result
+          # anon has no privileges on any table (T4.0 lockdown), so we do not read one.
+          # Instead we call public.keep_alive() (migration 003), a function that only
+          # returns 1 and is executable by anon/authenticated. HTTP 200 means the
+          # API and database are up.
           status=$(curl --silent --show-error --output /dev/null \
             --write-out '%{http_code}' --max-time 30 --retry 3 --retry-delay 5 \
+            -X POST \
             -H "apikey: $SUPABASE_ANON_KEY" \
             -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
-            "$SUPABASE_URL/rest/v1/entries?select=id&limit=1")
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            "$SUPABASE_URL/rest/v1/rpc/keep_alive")
           echo "HTTP status: $status"
           if [ "$status" != "200" ]; then
             echo "::error::Supabase ping failed (expected HTTP 200)"
