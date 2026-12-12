@@ -3,9 +3,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]        # run on PRs targeting main
+    branches: [main, v2]        # run on PRs targeting main or v2
   push:
-    branches: [main, dev]   # run on direct pushes/merges to main or dev
+    branches: [main, dev, v2]   # run on direct pushes/merges to main, dev or v2
 
 # Least privilege: the workflow token can only read the repo
 permissions:
