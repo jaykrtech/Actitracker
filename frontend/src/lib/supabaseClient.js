@@ -1,13 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
+import { readConfig } from './config';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-if (!supabaseUrl) {
-  throw new Error('Missing environment variable: VITE_SUPABASE_URL (see frontend/.env.example)');
-}
-if (!supabaseAnonKey) {
-  throw new Error('Missing environment variable: VITE_SUPABASE_ANON_KEY (see frontend/.env.example)');
-}
+const { supabaseUrl, supabaseAnonKey } = readConfig(import.meta.env);
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);

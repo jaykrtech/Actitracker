@@ -1,5 +1,11 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabaseClient';
+import {
+  getSession,
+  onAuthChange,
+  signInWithGoogle,
+  signOut as authSignOut,
+  refreshSession,
+} from '../lib/authApi';
 import { isCollegeEmail } from '../lib/auth';
 import { getProfile } from '../lib/profileApi';
 import { userMessage } from '../lib/errors';
@@ -24,27 +30,24 @@ function AuthGate({ children }) {
         setNotice(REJECT_MESSAGE);
         setSession(null);
         // Deferred: calling auth methods synchronously inside onAuthStateChange can deadlock.
-        setTimeout(() => supabase.auth.signOut(), 0);
+        setTimeout(() => { authSignOut().catch(() => {}); }, 0);
         return;
       }
       setSession(next);
     };
 
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (error) throw error;
-      applySession(data.session);
+    getSession().then((current) => {
+      applySession(current);
       setChecking(false);
     }).catch((err) => {
       setSessionError(userMessage(err, err?.message || 'Could not check your sign-in status.'));
       setChecking(false);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
+    return onAuthChange((_event, next) => {
       applySession(next);
       setChecking(false);
     });
-
-    return () => subscription.unsubscribe();
   }, []);
 
   const signIn = async () => {
@@ -52,14 +55,7 @@ function AuthGate({ children }) {
     setSignInError('');
     setSigningIn(true);
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: window.location.origin,
-          queryParams: { hd: 'bmsce.ac.in', prompt: 'select_account' },
-        },
-      });
-      if (error) throw error;
+      await signInWithGoogle();
       // On success the browser is redirected to Google, so stay in the pending state.
     } catch (err) {
       setSignInError(
@@ -73,8 +69,7 @@ function AuthGate({ children }) {
     setSignOutError('');
     setSigningOut(true);
     try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
+      await authSignOut();
     } catch (err) {
       setSignOutError(userMessage(err, err?.message || 'Could not sign out. Please try again.'));
     } finally {
@@ -127,14 +122,13 @@ function AuthGate({ children }) {
   const handleProfileSaved = async () => {
     // Refresh so the new metadata reaches the session without a reload.
     const refreshFailed = new Error("Saved, but couldn't refresh. Reload the page to see the new target.");
-    let result;
+    let next;
     try {
-      result = await supabase.auth.refreshSession();
+      next = await refreshSession();
     } catch {
       throw refreshFailed;
     }
-    if (result.error || !result.data.session) throw refreshFailed;
-    setSession(result.data.session);
+    setSession(next);
     setProfileOpen(false);
   };
 
