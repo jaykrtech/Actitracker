@@ -80,7 +80,11 @@ begin
       'authenticated resend_submission(uuid,integer,text,text,text,text,timestamp with time zone,date,numeric,numeric,uuid,jsonb,text)',
       'authenticated withdraw_submission(uuid,integer)', 'authenticated preview_approval(uuid,numeric)',
       'authenticated approve_submission(uuid,integer,numeric,text)',
-      'authenticated reject_submission(uuid,integer,text,text)'],
+      'authenticated reject_submission(uuid,integer,text,text)',
+      -- 012: year locks
+      'authenticated lock_year(uuid,integer)', 'authenticated unlock_year(uuid,integer,text)',
+      'authenticated open_exception(uuid,uuid,text)', 'authenticated close_exception(uuid,uuid)',
+      'authenticated date_is_locked(uuid,date)'],
     'the functions open to app users are the listed ones');
 
   select coalesce(array_agg(c.relname::text), '{}') into got
