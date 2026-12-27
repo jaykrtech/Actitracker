@@ -62,9 +62,17 @@ create table storage.buckets (
 create table storage.objects (
   id        uuid primary key default gen_random_uuid(),
   bucket_id text references storage.buckets(id),
-  name      text
+  name      text,
+  -- The storage server fills this in, for example {"size": 1000, "mimetype": "image/png"}.
+  metadata  jsonb
 );
+create unique index bucketid_objname on storage.objects (bucket_id, name);
+
+-- On Supabase the app users hold these rights, so only the policies protect
+-- the files.
+alter table storage.buckets enable row level security;
 alter table storage.objects enable row level security;
+grant select, insert, update, delete on storage.buckets, storage.objects to anon, authenticated, service_role;
 
 -- Folder parts of a path, without the file name.
 create function storage.foldername(name text) returns text[]
