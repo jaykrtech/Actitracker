@@ -62,6 +62,7 @@ In the Supabase SQL editor, run these files from `supabase/migrations/` one at a
 5. `005_roster_roles.sql`
 6. `006_rules.sql`
 7. `007_submissions.sql`
+8. `008_points.sql`
 
 Verification queries are in the comments at the end of 001_entries_auth_rls.sql and 002_entries_update_columns.sql.
 
@@ -108,6 +109,7 @@ npm test -- src/rules/engine.test.js
 | `frontend/src/components/` | React components (sign-in gate, upload form, list, gauge, profile) |
 | `frontend/src/lib/` | All Supabase calls (`*Api.js`) and small helpers |
 | `frontend/src/rules/` | Rules data, the points engine, and their tests |
+| `frontend/src/points/` | The version 2 points calculation for previews (same results as `008_points.sql`) |
 | `frontend/public/` | Static files, including `privacy.html` |
 | `supabase/migrations/` | SQL for the table, security policies and storage bucket |
 | `docs/` | `RULES.md` (the rules, source of truth) |

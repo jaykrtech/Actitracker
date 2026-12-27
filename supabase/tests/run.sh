@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Database test: applies every migration twice to a throwaway PostgreSQL
-# container, runs supabase/tests/*.test.sql and compares the seeded rules with
-# frontend/src/rules/rulesData.js. Needs Docker and Node (no npm packages).
+# container, runs supabase/tests/*.test.sql, compares the seeded rules with
+# frontend/src/rules/rulesData.js, and compares the points calculation with
+# points_fixtures.json and frontend/src/points/points.js.
+# Needs Docker and Node (no npm packages).
 # Usage: bash supabase/tests/run.sh
 set -euo pipefail
 
@@ -68,6 +70,9 @@ run_suite() {
 
   echo "Compare: seeded rules with rulesData.js"
   run_sql -A -t < tests/rules_dump.sql | node tests/compare_rules.mjs
+
+  echo "Compare: points in SQL with the fixtures and with points.js"
+  node tests/compare_points.mjs sql | run_sql -A -t | node tests/compare_points.mjs check
   cleanup
 }
 
@@ -80,7 +85,7 @@ if ((${#migrations[@]} == 0 || ${#tests[@]} == 0)); then
 fi
 
 if ! command -v node >/dev/null; then
-  echo "Node is needed to compare the seeded rules." >&2
+  echo "Node is needed to compare the rules and the points." >&2
   exit 1
 fi
 

@@ -197,3 +197,18 @@ Each category is listed with its cap and group. Under each activity (with its ow
 14. Unknown category (e.g. `uncategorized`) gives `invalid`, counted 0, and the totals are unaffected.
 15. Group cap logic works when a group is assigned in a **test fixture** (e.g. 4 categories × 20 in a 60 group gives 60 counted, with the last 20 `excess` and a group reason), even though no real category has a group yet.
 16. The target doesn't cap: 120 valid points give a counted total of 120 and remaining 0.
+
+## 7. Version 2 differences
+
+Version 2 (the college approval system) calculates in the database (`supabase/migrations/008_points.sql`). The app repeats the calculation for previews (`frontend/src/points/points.js`). Both run the cases in `supabase/tests/points_fixtures.json`. Sections 1 to 6 apply, except for the following.
+
+- **Rules** come from the rules tables, in the version for the student's admission year.
+- **Only approved submissions count.** Results are given for approved submissions only.
+- **Raw points** are the awarded points as stored, for every point type, even if the rule changed or was retired later. A submission whose ids are not in the student's rule version is `invalid`: it keeps its raw points but counts 0.
+- **Ceiling** of a submission: `fixed` and `assessed` use the criteria's points; `perUnit` uses G8. Caps do not limit it, but it is never above 1000, the most that can be awarded.
+- **Stage links** (section 3, step 3) are followed through all of the student's submissions in the activity, whatever their status, but only approved ones can count. So a rejected or withdrawn middle stage does not split one work into two.
+- **Order**: `event_starts_at`, then `created_at`, then `id`, to the microsecond.
+- **Target**: the lateral target for lateral entry, otherwise the regular one.
+- **Per academic year**: an event belongs to the year of its start date in India (Asia/Kolkata). The dates come from the `academic_years` table, so G9 is not used. Events outside every year are listed separately.
+- **"If approved" total**: approved plus pending. A pending submission is worth its claimed points if they are above 0 and not above its ceiling, otherwise its ceiling. On-hold, rejected and withdrawn ones never count.
+- **Gain** of a submission that is not approved: the total with it, at its ceiling, minus the total without it. A cap is the reason for a gain of 0 only if the ceiling is above 0 and no other stage of the same work is worth as much or more.
