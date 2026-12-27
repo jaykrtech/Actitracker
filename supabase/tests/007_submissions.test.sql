@@ -134,11 +134,15 @@ declare
   t text;
   f text;
   definers int := 0;
+  seen bigint;
 begin
   foreach t in array array['rejection_reasons', 'submissions', 'submission_files', 'audit_log', 'settings', 'year_locks', 'year_lock_exceptions'] loop
     perform pg_temp.ok((select relrowsecurity from pg_class where oid = ('public.' || t)::regclass), 'RLS enabled on ' || t);
-    perform pg_temp.ok(not exists (select 1 from pg_policy where polrelid = ('public.' || t)::regclass), 'no policies on ' || t);
-    foreach r in array array['anon', 'authenticated'] loop
+    perform pg_temp.ok(
+      (select count(*) > 0 and bool_and(polcmd = 'r' and polroles = array['authenticated'::regrole::oid])
+       from pg_policy where polrelid = ('public.' || t)::regclass),
+      'the only policies on ' || t || ' are for reading, for signed-in users');
+    foreach r in array array['anon'] loop
       -- A comma list means "any of these".
       perform pg_temp.ok(
         not has_table_privilege(r, 'public.' || t,
@@ -147,6 +151,17 @@ begin
         r || ' has no privilege on ' || t);
       perform pg_temp.denied(r, 'select * from public.' || t);
     end loop;
+    -- Since 009 a signed-in user may read, within the policies, and nothing else.
+    perform pg_temp.ok(has_table_privilege('authenticated', 'public.' || t, 'SELECT'), 'authenticated may read ' || t);
+    perform pg_temp.ok(
+      not has_table_privilege('authenticated', 'public.' || t,
+        'INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
+      and not has_any_column_privilege('authenticated', 'public.' || t, 'INSERT, UPDATE, REFERENCES'),
+      'authenticated has no other privilege on ' || t);
+    perform set_config('role', 'authenticated', true);
+    execute 'select count(*) from public.' || t into seen;
+    perform set_config('role', 'none', true);
+    perform pg_temp.ok(seen = 0, 'without a sign-in there are 0 rows in ' || t);
   end loop;
 
   perform pg_temp.ok(

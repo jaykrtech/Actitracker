@@ -77,6 +77,7 @@ declare
   r text;
   f text;
   n int := 0;
+  seen bigint;
 begin
   for t in
     select c.relname, c.relrowsecurity
@@ -89,7 +90,7 @@ begin
   end loop;
   perform pg_temp.ok(n >= 5, 'the RLS check saw all the tables');
 
-  foreach r in array array['anon', 'authenticated'] loop
+  foreach r in array array['anon'] loop
     foreach f in array array['academic_years', 'people', 'user_roles', 'proctor_assignments'] loop
       -- A comma list means "any of these".
       perform pg_temp.ok(
@@ -99,6 +100,20 @@ begin
         r || ' has no privilege on ' || f);
       perform pg_temp.denied(r, 'select * from public.' || f);
     end loop;
+  end loop;
+
+  foreach f in array array['academic_years', 'people', 'user_roles', 'proctor_assignments'] loop
+    -- Since 009 a signed-in user may read, within the policies, and nothing else.
+    perform pg_temp.ok(has_table_privilege('authenticated', 'public.' || f, 'SELECT'), 'authenticated may read ' || f);
+    perform pg_temp.ok(
+      not has_table_privilege('authenticated', 'public.' || f,
+        'INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
+      and not has_any_column_privilege('authenticated', 'public.' || f, 'INSERT, UPDATE, REFERENCES'),
+      'authenticated has no other privilege on ' || f);
+    perform set_config('role', 'authenticated', true);
+    execute 'select count(*) from public.' || f into seen;
+    perform set_config('role', 'none', true);
+    perform pg_temp.ok(seen = 0, 'without a sign-in there are 0 rows in ' || f);
   end loop;
 
   foreach f in array array['current_user_id()', 'current_user_email()', 'current_person_id()'] loop
