@@ -65,6 +65,8 @@ In the Supabase SQL editor, run these files from `supabase/migrations/` one at a
 8. `008_points.sql`
 9. `009_access.sql`
 10. `010_storage.sql`
+11. `011_decisions.sql`
+12. `012_year_locks.sql`
 
 Verification queries are in the comments at the end of 001_entries_auth_rls.sql and 002_entries_update_columns.sql.
 

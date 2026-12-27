@@ -74,7 +74,13 @@ begin
       -- 009 and 010
       'authenticated has_role(text)', 'authenticated is_registered()',
       'authenticated my_student_ids()', 'authenticated my_proctor_id()',
-      'authenticated get_student_points(uuid)', 'authenticated can_upload_file(text)'],
+      'authenticated get_student_points(uuid)', 'authenticated can_upload_file(text)',
+      -- 011: every change to a submission
+      'authenticated submit_submission(uuid,text,text,text,text,timestamp with time zone,jsonb,date,numeric,numeric,uuid)',
+      'authenticated resend_submission(uuid,integer,text,text,text,text,timestamp with time zone,date,numeric,numeric,uuid,jsonb,text)',
+      'authenticated withdraw_submission(uuid,integer)', 'authenticated preview_approval(uuid,numeric)',
+      'authenticated approve_submission(uuid,integer,numeric,text)',
+      'authenticated reject_submission(uuid,integer,text,text)'],
     'the functions open to app users are the listed ones');
 
   select coalesce(array_agg(c.relname::text), '{}') into got
