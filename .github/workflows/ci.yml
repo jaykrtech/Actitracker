@@ -64,5 +64,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6  # compares the seeded rules with rulesData.js
+        with:
+          node-version: 24
       - name: Apply migrations and run database tests
         run: bash supabase/tests/run.sh
