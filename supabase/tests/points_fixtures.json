@@ -1,0 +1,691 @@
+{
+  "about": [
+    "Input and expected results for the points calculation, worked out by hand from docs/RULES.md.",
+    "Run against SQL by compare_points.mjs and against JavaScript by frontend/src/points/points.test.js.",
+    "Never paste a program's output here as an expected value.",
+    "",
+    "rules: 'v1' is the real rule set version 1; the others are under rule_sets (a missing label is the id).",
+    "submissions: at = start of the event (a date alone means 10:00 in India), awarded = awarded_points,",
+    "replaces = supersedes_id. A missing status is approved.",
+    "results: one [id, status, raw, counted, excess] per approved submission, in the order they use up the caps.",
+    "reasons: by id, for every result that is not 'counted'.",
+    "by_category and by_group: only what is not 0. gain: every submission that is not approved, as",
+    "[ceiling, gain, capped]. ceiling: more ceilings to check."
+  ],
+  "rule_sets": {
+    "grouped": {
+      "version": 9001,
+      "groups": [{ "id": "college", "label": "College", "cap": 60 }],
+      "categories": [
+        { "id": "a", "cap": 20, "group_id": "college", "activities": [{ "id": "act", "cap": 20, "criteria": [{ "id": "full", "points": 20 }] }] },
+        { "id": "b", "cap": 20, "group_id": "college", "activities": [{ "id": "act", "cap": 20, "criteria": [{ "id": "full", "points": 20 }] }] },
+        { "id": "c", "cap": 20, "group_id": "college", "activities": [{ "id": "act", "cap": 20, "criteria": [{ "id": "full", "points": 20 }] }] },
+        { "id": "d", "cap": 20, "group_id": "college", "activities": [{ "id": "act", "cap": 20, "criteria": [{ "id": "full", "points": 20 }] }] }
+      ]
+    },
+    "next": {
+      "version": 9002,
+      "regular_target": 90,
+      "lateral_target": 70,
+      "categories": [
+        { "id": "nss_clubs", "label": "NSS", "cap": 15, "activities": [
+          { "id": "blood_donation", "label": "Blood", "cap": 15, "criteria": [{ "id": "once_semester", "points": 12 }] }
+        ] }
+      ]
+    },
+    "small": {
+      "version": 9003,
+      "categories": [
+        { "id": "x", "cap": 10, "activities": [
+          { "id": "p", "cap": 6, "criteria": [{ "id": "one", "points": 6 }] },
+          { "id": "q", "cap": 10, "stages": true, "criteria": [
+            { "id": "low", "points": 4 },
+            { "id": "high", "points": 8 },
+            { "id": "old", "points": 5, "retired": true }
+          ] },
+          { "id": "u", "cap": 10, "criteria": [
+            { "id": "each", "point_type": "perUnit", "points_per_unit": 0.1, "unit": "hours", "min_units": 2, "step": 0.3 }
+          ] }
+        ] }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "RULES 1: a fixed criteria gives its points as the ceiling; a claim above the assessed maximum is worth the maximum",
+      "adapted": "v2 checks an award when it is approved, so the calculation shows the limit as the ceiling.",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "nss_clubs/blood_donation/once_semester", "at": "2025-01-01", "status": "pending" },
+        { "id": 2, "rule": "teaching_govt_school/teaching/certified", "at": "2025-01-02", "status": "pending", "claimed_points": 12 },
+        { "id": 3, "rule": "teaching_online_ngo/teaching/certified", "at": "2025-01-03", "status": "pending", "claimed_points": 21 }
+      ],
+      "expected": {
+        "results": [], "reasons": {},
+        "counted": 0, "excess": 0, "target": 100, "remaining": 100, "by_category": {}, "by_group": {},
+        "if_approved": 42,
+        "gain": { "1": [10, 10, false], "2": [20, 20, false], "3": [20, 20, false] }
+      }
+    },
+    {
+      "name": "RULES 2: activity cap, blood donation 10 + 20",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "nss_clubs/blood_donation/once_semester", "at": "2025-01-01", "awarded": 10 },
+        { "id": 2, "rule": "nss_clubs/blood_donation/more_than_once_year", "at": "2025-02-01", "awarded": 20 }
+      ],
+      "expected": {
+        "results": [[1, "counted", 10, 10, 0], [2, "partial", 20, 10, 10]],
+        "reasons": { "2": [
+          "Activity \"Blood donation\" maximum is 20; 10 already counted before this entry.",
+          "Category \"NSS & club activities\" maximum is 20; 10 already counted before this entry."
+        ] },
+        "counted": 20, "excess": 10, "target": 100, "remaining": 80, "by_category": { "nss_clubs": 20 }, "by_group": {},
+        "if_approved": 20, "gain": {}
+      }
+    },
+    {
+      "name": "RULES 3: category cap, blood donation 20 + INDEC 20",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "nss_clubs/blood_donation/more_than_once_year", "at": "2025-01-10", "awarded": 20 },
+        { "id": 2, "rule": "nss_clubs/indec/once_year", "at": "2025-02-10", "awarded": 20 }
+      ],
+      "expected": {
+        "results": [[1, "counted", 20, 20, 0], [2, "excess", 20, 0, 20]],
+        "reasons": { "2": ["Category \"NSS & club activities\" maximum is 20; 20 already counted before this entry."] },
+        "counted": 20, "excess": 20, "target": 100, "remaining": 80, "by_category": { "nss_clubs": 20 }, "by_group": {},
+        "if_approved": 20, "gain": {}
+      }
+    },
+    {
+      "name": "RULES 4: separate categories do not share caps",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "fest_phaseshift/phaseshift_role/core", "at": "2025-01-01", "awarded": 20 },
+        { "id": 2, "rule": "fest_utsav/utsav_role/core", "at": "2025-02-01", "awarded": 20 }
+      ],
+      "expected": {
+        "results": [[1, "counted", 20, 20, 0], [2, "counted", 20, 20, 0]], "reasons": {},
+        "counted": 40, "excess": 0, "target": 100, "remaining": 60,
+        "by_category": { "fest_phaseshift": 20, "fest_utsav": 20 }, "by_group": {},
+        "if_approved": 40, "gain": {}
+      }
+    },
+    {
+      "name": "RULES 5: publications and patents are separate",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "publications/publication/wos_scopus_journal_published", "at": "2025-01-01", "awarded": 20 },
+        { "id": 2, "rule": "patents/patent/granted", "at": "2025-02-01", "awarded": 20 }
+      ],
+      "expected": {
+        "results": [[1, "counted", 20, 20, 0], [2, "counted", 20, 20, 0]], "reasons": {},
+        "counted": 40, "excess": 0, "target": 100, "remaining": 60,
+        "by_category": { "publications": 20, "patents": 20 }, "by_group": {},
+        "if_approved": 40, "gain": {}
+      }
+    },
+    {
+      "name": "RULES 6: a published paper replaces the submitted one",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "publications/publication/wos_scopus_journal_submitted", "at": "2025-01-01", "awarded": 10 },
+        { "id": 2, "rule": "publications/publication/wos_scopus_journal_published", "at": "2025-06-01", "awarded": 20, "replaces": 1 }
+      ],
+      "expected": {
+        "results": [[1, "superseded", 10, 0, 0], [2, "counted", 20, 20, 0]],
+        "reasons": { "1": ["Replaced by a higher stage: \"Event 2\""] },
+        "counted": 20, "excess": 0, "target": 100, "remaining": 80, "by_category": { "publications": 20 }, "by_group": {},
+        "if_approved": 20, "gain": {}
+      }
+    },
+    {
+      "name": "RULES 7: links to an unknown id, another activity or an activity without stages are ignored",
+      "adapted": "The database refuses to add such links, but the calculation must not depend on that.",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "publications/publication/wos_scopus_journal_submitted", "at": "2025-01-01", "awarded": 10, "replaces": 99 },
+        { "id": 2, "rule": "patents/patent/filed", "at": "2025-01-02", "awarded": 10, "replaces": 1 },
+        { "id": 3, "rule": "nss_clubs/blood_donation/once_semester", "at": "2025-01-03", "awarded": 10 },
+        { "id": 4, "rule": "nss_clubs/blood_donation/once_semester", "at": "2025-01-04", "awarded": 10, "replaces": 3 }
+      ],
+      "expected": {
+        "results": [[1, "counted", 10, 10, 0], [2, "counted", 10, 10, 0], [3, "counted", 10, 10, 0], [4, "counted", 10, 10, 0]],
+        "reasons": {},
+        "counted": 40, "excess": 0, "target": 100, "remaining": 60,
+        "by_category": { "publications": 10, "patents": 10, "nss_clubs": 20 }, "by_group": {},
+        "if_approved": 40, "gain": {}
+      }
+    },
+    {
+      "name": "RULES 8: two submissions replacing the same one are one group",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "publications/publication/scopus_conference_submitted", "at": "2025-01-01", "awarded": 10 },
+        { "id": 2, "rule": "publications/publication/wos_scopus_journal_published", "at": "2025-02-01", "awarded": 20, "replaces": 1 },
+        { "id": 3, "rule": "publications/publication/scopus_conference_published", "at": "2025-03-01", "awarded": 15, "replaces": 1 }
+      ],
+      "expected": {
+        "results": [[1, "superseded", 10, 0, 0], [2, "counted", 20, 20, 0], [3, "superseded", 15, 0, 0]],
+        "reasons": {
+          "1": ["Replaced by a higher stage: \"Event 2\""],
+          "3": ["Replaced by a higher stage: \"Event 2\""]
+        },
+        "counted": 20, "excess": 0, "target": 100, "remaining": 80, "by_category": { "publications": 20 }, "by_group": {},
+        "if_approved": 20, "gain": {}
+      }
+    },
+    {
+      "name": "RULES 9: without the highest stage the next one counts (row not in the list)",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "publications/publication/scopus_conference_submitted", "at": "2025-01-01", "awarded": 10 },
+        { "id": 3, "rule": "publications/publication/scopus_conference_published", "at": "2025-03-01", "awarded": 15, "replaces": 1 }
+      ],
+      "expected": {
+        "results": [[1, "superseded", 10, 0, 0], [3, "counted", 15, 15, 0]],
+        "reasons": { "1": ["Replaced by a higher stage: \"Event 3\""] },
+        "counted": 15, "excess": 0, "target": 100, "remaining": 85, "by_category": { "publications": 15 }, "by_group": {},
+        "if_approved": 15, "gain": {}
+      }
+    },
+    {
+      "name": "RULES 9 in v2: the highest stage loses its approval, the next one counts",
+      "adapted": "v2 never deletes a submission; a decision is changed instead.",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "publications/publication/scopus_conference_submitted", "at": "2025-01-01", "awarded": 10 },
+        { "id": 2, "rule": "publications/publication/wos_scopus_journal_published", "at": "2025-02-01", "status": "rejected", "replaces": 1 },
+        { "id": 3, "rule": "publications/publication/scopus_conference_published", "at": "2025-03-01", "awarded": 15, "replaces": 1 }
+      ],
+      "expected": {
+        "results": [[1, "superseded", 10, 0, 0], [3, "counted", 15, 15, 0]],
+        "reasons": { "1": ["Replaced by a higher stage: \"Event 3\""] },
+        "counted": 15, "excess": 0, "target": 100, "remaining": 85, "by_category": { "publications": 15 }, "by_group": {},
+        "if_approved": 15, "gain": { "2": [20, 5, false] }
+      }
+    },
+    {
+      "name": "RULES 10: a retired criteria still counts",
+      "rules": "small",
+      "submissions": [{ "id": 1, "rule": "x/q/old", "at": "2025-01-01", "awarded": 5 }],
+      "expected": {
+        "results": [[1, "counted", 5, 5, 0]], "reasons": {},
+        "counted": 5, "excess": 0, "target": 100, "remaining": 95, "by_category": { "x": 5 }, "by_group": {},
+        "if_approved": 5, "gain": {}, "ceiling": { "1": 5 }
+      }
+    },
+    {
+      "name": "RULES 11: two blood donations, once in a semester",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "nss_clubs/blood_donation/once_semester", "at": "2025-01-01", "awarded": 10 },
+        { "id": 2, "rule": "nss_clubs/blood_donation/once_semester", "at": "2025-07-01", "awarded": 10 }
+      ],
+      "expected": {
+        "results": [[1, "counted", 10, 10, 0], [2, "counted", 10, 10, 0]], "reasons": {},
+        "counted": 20, "excess": 0, "target": 100, "remaining": 80, "by_category": { "nss_clubs": 20 }, "by_group": {},
+        "if_approved": 20, "gain": {}
+      }
+    },
+    {
+      "name": "RULES 12: caps are used up in event order, not in the order of the list",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "nss_clubs/blood_donation/more_than_once_year", "at": "2025-03-01", "awarded": 20 },
+        { "id": 2, "rule": "nss_clubs/blood_donation/once_semester", "at": "2025-01-01", "awarded": 10 }
+      ],
+      "expected": {
+        "results": [[2, "counted", 10, 10, 0], [1, "partial", 20, 10, 10]],
+        "reasons": { "1": [
+          "Activity \"Blood donation\" maximum is 20; 10 already counted before this entry.",
+          "Category \"NSS & club activities\" maximum is 20; 10 already counted before this entry."
+        ] },
+        "counted": 20, "excess": 10, "target": 100, "remaining": 80, "by_category": { "nss_clubs": 20 }, "by_group": {},
+        "if_approved": 20, "gain": {}
+      }
+    },
+    {
+      "name": "RULES 13: per unit, 12 walkathon days, 2 years, and 38,000 and 38,999 rupees",
+      "adapted": "The raw points are the awarded ones; the units only set the ceiling.",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "health/walkathon/per_day", "at": "2025-01-01", "units": 12, "awarded": 24 },
+        { "id": 2, "rule": "class_representative/class_rep/per_year", "at": "2025-01-02", "units": 2, "awarded": 10 },
+        { "id": 3, "rule": "sponsorship/sponsorship/per_rupee", "at": "2025-01-03", "units": 38000, "awarded": 3.8 },
+        { "id": 4, "rule": "sponsorship/sponsorship/per_rupee", "at": "2025-01-04", "units": 38999, "status": "pending" }
+      ],
+      "expected": {
+        "results": [[1, "partial", 24, 20, 4], [2, "counted", 10, 10, 0], [3, "counted", 3.8, 3.8, 0]],
+        "reasons": { "1": [
+          "Activity \"Walkathon, 10,000 steps/day via the IMPACT app\" maximum is 20; 0 already counted before this entry.",
+          "Category \"Health-related activities\" maximum is 20; 0 already counted before this entry."
+        ] },
+        "counted": 33.8, "excess": 4, "target": 100, "remaining": 66.2,
+        "by_category": { "health": 20, "class_representative": 10, "sponsorship": 3.8 }, "by_group": {},
+        "if_approved": 37.6, "gain": { "4": [3.8, 3.8, false] }, "ceiling": { "1": 24, "2": 10, "3": 3.8 }
+      }
+    },
+    {
+      "name": "RULES 14: unknown ids are invalid and count 0",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "uncategorized/other/thing", "at": "2025-01-01", "awarded": 10 },
+        { "id": 2, "rule": "nss_clubs/other/thing", "at": "2025-01-02", "awarded": 10 },
+        { "id": 3, "rule": "nss_clubs/blood_donation/thing", "at": "2025-01-03", "awarded": 10 },
+        { "id": 4, "rule": "nss_clubs/blood_donation/once_semester", "at": "2025-01-04", "awarded": 10 },
+        { "id": 5, "rule": "uncategorized/other/thing", "at": "2025-01-05", "status": "pending", "claimed_points": 7 }
+      ],
+      "expected": {
+        "results": [[1, "invalid", 10, 0, 0], [2, "invalid", 10, 0, 0], [3, "invalid", 10, 0, 0], [4, "counted", 10, 10, 0]],
+        "reasons": {
+          "1": ["Unknown category \"uncategorized\""],
+          "2": ["Unknown activity \"other\" in category \"nss_clubs\""],
+          "3": ["Unknown criteria \"thing\" in activity \"blood_donation\""]
+        },
+        "counted": 10, "excess": 0, "target": 100, "remaining": 90, "by_category": { "nss_clubs": 10 }, "by_group": {},
+        "if_approved": 10, "gain": { "5": [null, 0, false] }, "ceiling": { "1": null, "2": null, "3": null }
+      }
+    },
+    {
+      "name": "RULES 15: four categories of 20 in a group of 60",
+      "rules": "grouped",
+      "submissions": [
+        { "id": 1, "rule": "a/act/full", "at": "2025-01-01", "awarded": 20 },
+        { "id": 2, "rule": "b/act/full", "at": "2025-01-02", "awarded": 20 },
+        { "id": 3, "rule": "c/act/full", "at": "2025-01-03", "awarded": 20 },
+        { "id": 4, "rule": "d/act/full", "at": "2025-01-04", "awarded": 20 },
+        { "id": 5, "rule": "d/act/full", "at": "2025-01-05", "status": "pending" }
+      ],
+      "expected": {
+        "results": [[1, "counted", 20, 20, 0], [2, "counted", 20, 20, 0], [3, "counted", 20, 20, 0], [4, "excess", 20, 0, 20]],
+        "reasons": { "4": ["Group \"College\" maximum is 60; 60 already counted before this entry."] },
+        "counted": 60, "excess": 20, "target": 100, "remaining": 40,
+        "by_category": { "a": 20, "b": 20, "c": 20 }, "by_group": { "college": 60 },
+        "if_approved": 60, "gain": { "5": [20, 0, true] }
+      }
+    },
+    {
+      "name": "RULES 16: the target is not a cap",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "fest_phaseshift/phaseshift_role/core", "at": "2025-01-01", "awarded": 20 },
+        { "id": 2, "rule": "fest_utsav/utsav_role/core", "at": "2025-01-02", "awarded": 20 },
+        { "id": 3, "rule": "publications/publication/project_to_paper", "at": "2025-01-03", "awarded": 20 },
+        { "id": 4, "rule": "patents/patent/granted", "at": "2025-01-04", "awarded": 20 },
+        { "id": 5, "rule": "qualifying_exams/exam/good_national_rank", "at": "2025-01-05", "awarded": 20 },
+        { "id": 6, "rule": "value_added_courses/course/two_weeks_plus", "at": "2025-01-06", "awarded": 20 }
+      ],
+      "expected": {
+        "results": [
+          [1, "counted", 20, 20, 0], [2, "counted", 20, 20, 0], [3, "counted", 20, 20, 0],
+          [4, "counted", 20, 20, 0], [5, "counted", 20, 20, 0], [6, "counted", 20, 20, 0]
+        ],
+        "reasons": {},
+        "counted": 120, "excess": 0, "target": 100, "remaining": 0,
+        "by_category": {
+          "fest_phaseshift": 20, "fest_utsav": 20, "publications": 20,
+          "patents": 20, "qualifying_exams": 20, "value_added_courses": 20
+        },
+        "by_group": {}, "if_approved": 120, "gain": {}
+      }
+    },
+    {
+      "name": "a lowered award counts as awarded, not as the rule says",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "nss_clubs/blood_donation/more_than_once_year", "at": "2025-01-01", "awarded": 12 },
+        { "id": 2, "rule": "nss_clubs/blood_donation/once_semester", "at": "2025-02-01", "awarded": 10 }
+      ],
+      "expected": {
+        "results": [[1, "counted", 12, 12, 0], [2, "partial", 10, 8, 2]],
+        "reasons": { "2": [
+          "Activity \"Blood donation\" maximum is 20; 12 already counted before this entry.",
+          "Category \"NSS & club activities\" maximum is 20; 12 already counted before this entry."
+        ] },
+        "counted": 20, "excess": 2, "target": 100, "remaining": 80, "by_category": { "nss_clubs": 20 }, "by_group": {},
+        "if_approved": 20, "gain": {}, "ceiling": { "1": 20 }
+      }
+    },
+    {
+      "name": "only approved submissions count; 'if approved' adds the pending ones only",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "fest_phaseshift/phaseshift_role/volunteer", "at": "2025-01-01", "awarded": 10 },
+        { "id": 2, "rule": "fest_utsav/utsav_role/volunteer", "at": "2025-01-02", "status": "pending", "claimed_points": 8 },
+        { "id": 3, "rule": "patents/patent/granted", "at": "2025-01-03", "status": "on_hold", "claimed_points": 20 },
+        { "id": 4, "rule": "qualifying_exams/exam/qualified", "at": "2025-01-04", "status": "rejected", "claimed_points": 10 },
+        { "id": 5, "rule": "national_events/national_event/participation", "at": "2025-01-05", "status": "withdrawn" },
+        { "id": 6, "rule": "value_added_courses/course/one_week", "at": "2025-01-06", "status": "pending", "claimed_points": 0 }
+      ],
+      "expected": {
+        "results": [[1, "counted", 10, 10, 0]], "reasons": {},
+        "counted": 10, "excess": 0, "target": 100, "remaining": 90, "by_category": { "fest_phaseshift": 10 }, "by_group": {},
+        "if_approved": 28,
+        "gain": { "2": [10, 10, false], "3": [20, 20, false], "4": [10, 10, false], "5": [10, 10, false], "6": [10, 10, false] }
+      }
+    },
+    {
+      "name": "two rule versions, the first: 10 + 10, then INDEC does not fit",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "nss_clubs/blood_donation/once_semester", "at": "2025-01-01", "awarded": 10 },
+        { "id": 2, "rule": "nss_clubs/blood_donation/once_semester", "at": "2025-02-01", "awarded": 10 },
+        { "id": 3, "rule": "nss_clubs/indec/once_year", "at": "2025-03-01", "awarded": 20 }
+      ],
+      "expected": {
+        "results": [[1, "counted", 10, 10, 0], [2, "counted", 10, 10, 0], [3, "excess", 20, 0, 20]],
+        "reasons": { "3": ["Category \"NSS & club activities\" maximum is 20; 20 already counted before this entry."] },
+        "counted": 20, "excess": 20, "target": 100, "remaining": 80, "by_category": { "nss_clubs": 20 }, "by_group": {},
+        "if_approved": 20, "gain": {}, "ceiling": { "1": 10, "3": 20 }
+      }
+    },
+    {
+      "name": "two rule versions, the second: the stored points stay, the caps, ids and target are the new ones",
+      "rules": "next",
+      "submissions": [
+        { "id": 1, "rule": "nss_clubs/blood_donation/once_semester", "at": "2025-01-01", "awarded": 10 },
+        { "id": 2, "rule": "nss_clubs/blood_donation/once_semester", "at": "2025-02-01", "awarded": 10 },
+        { "id": 3, "rule": "nss_clubs/indec/once_year", "at": "2025-03-01", "awarded": 20 }
+      ],
+      "expected": {
+        "results": [[1, "counted", 10, 10, 0], [2, "partial", 10, 5, 5], [3, "invalid", 20, 0, 0]],
+        "reasons": {
+          "2": [
+            "Activity \"Blood\" maximum is 15; 10 already counted before this entry.",
+            "Category \"NSS\" maximum is 15; 10 already counted before this entry."
+          ],
+          "3": ["Unknown activity \"indec\" in category \"nss_clubs\""]
+        },
+        "counted": 15, "excess": 5, "target": 90, "remaining": 75, "by_category": { "nss_clubs": 15 }, "by_group": {},
+        "if_approved": 15, "gain": {}, "ceiling": { "1": 12, "3": null }
+      }
+    },
+    {
+      "name": "a stage chain whose middle one is rejected is still one work",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "qualifying_exams/exam/appeared", "at": "2025-01-01", "awarded": 5 },
+        { "id": 2, "rule": "qualifying_exams/exam/qualified", "at": "2025-02-01", "status": "rejected", "replaces": 1 },
+        { "id": 3, "rule": "qualifying_exams/exam/qualified", "at": "2025-03-01", "awarded": 10, "replaces": 2 }
+      ],
+      "expected": {
+        "results": [[1, "superseded", 5, 0, 0], [3, "counted", 10, 10, 0]],
+        "reasons": { "1": ["Replaced by a higher stage: \"Event 3\""] },
+        "counted": 10, "excess": 0, "target": 100, "remaining": 90, "by_category": { "qualifying_exams": 10 }, "by_group": {},
+        "if_approved": 10, "gain": { "2": [10, 0, false] }
+      }
+    },
+    {
+      "name": "a stage chain whose middle one has an unknown criteria is still one work",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "qualifying_exams/exam/appeared", "at": "2025-01-01", "awarded": 5 },
+        { "id": 2, "rule": "qualifying_exams/exam/gone", "at": "2025-02-01", "awarded": 20, "replaces": 1 },
+        { "id": 3, "rule": "qualifying_exams/exam/qualified", "at": "2025-03-01", "awarded": 10, "replaces": 2 }
+      ],
+      "expected": {
+        "results": [[1, "superseded", 5, 0, 0], [2, "invalid", 20, 0, 0], [3, "counted", 10, 10, 0]],
+        "reasons": {
+          "1": ["Replaced by a higher stage: \"Event 3\""],
+          "2": ["Unknown criteria \"gone\" in activity \"exam\""]
+        },
+        "counted": 10, "excess": 0, "target": 100, "remaining": 90, "by_category": { "qualifying_exams": 10 }, "by_group": {},
+        "if_approved": 10, "gain": {}
+      }
+    },
+    {
+      "name": "links in a loop are one work",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "qualifying_exams/exam/appeared", "at": "2025-01-01", "awarded": 5, "replaces": 3 },
+        { "id": 2, "rule": "qualifying_exams/exam/qualified", "at": "2025-02-01", "awarded": 10, "replaces": 1 },
+        { "id": 3, "rule": "qualifying_exams/exam/appeared", "at": "2025-03-01", "awarded": 5, "replaces": 2 },
+        { "id": 4, "rule": "qualifying_exams/exam/appeared", "at": "2025-04-01", "awarded": 5 }
+      ],
+      "expected": {
+        "results": [[1, "superseded", 5, 0, 0], [2, "counted", 10, 10, 0], [3, "superseded", 5, 0, 0], [4, "counted", 5, 5, 0]],
+        "reasons": {
+          "1": ["Replaced by a higher stage: \"Event 2\""],
+          "3": ["Replaced by a higher stage: \"Event 2\""]
+        },
+        "counted": 15, "excess": 0, "target": 100, "remaining": 85, "by_category": { "qualifying_exams": 15 }, "by_group": {},
+        "if_approved": 15, "gain": {}
+      }
+    },
+    {
+      "name": "equal stages: the later event wins, then the later created_at, then the larger id",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "patents/patent/filed", "at": "2025-05-01", "awarded": 10 },
+        { "id": 2, "rule": "patents/patent/filed", "at": "2025-02-01", "awarded": 10, "replaces": 1 },
+        { "id": 3, "rule": "qualifying_exams/exam/qualified", "at": "2025-03-01", "created": "2026-01-01T00:00:00.000002+00:00", "awarded": 10 },
+        { "id": 4, "rule": "qualifying_exams/exam/qualified", "at": "2025-03-01", "created": "2026-01-01T00:00:00.000001+00:00", "awarded": 10, "replaces": 3 },
+        { "id": 5, "rule": "publications/publication/scopus_conference_submitted", "at": "2025-04-01", "awarded": 10, "replaces": 6 },
+        { "id": 6, "rule": "publications/publication/scopus_conference_submitted", "at": "2025-04-01", "awarded": 10 }
+      ],
+      "expected": {
+        "results": [
+          [2, "superseded", 10, 0, 0], [4, "superseded", 10, 0, 0], [3, "counted", 10, 10, 0],
+          [5, "superseded", 10, 0, 0], [6, "counted", 10, 10, 0], [1, "counted", 10, 10, 0]
+        ],
+        "reasons": {
+          "2": ["Replaced by a higher stage: \"Event 1\""],
+          "4": ["Replaced by a higher stage: \"Event 3\""],
+          "5": ["Replaced by a higher stage: \"Event 6\""]
+        },
+        "counted": 30, "excess": 0, "target": 100, "remaining": 70,
+        "by_category": { "patents": 10, "qualifying_exams": 10, "publications": 10 }, "by_group": {},
+        "if_approved": 30, "gain": {}
+      }
+    },
+    {
+      "name": "an earlier event that is approved later still counts first",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "fest_phaseshift/phaseshift_role/volunteer", "at": "2025-03-01", "created": "2025-03-02T00:00:00+00:00", "awarded": 10, "reviewed_at": "2025-03-05T00:00:00+00:00" },
+        { "id": 2, "rule": "fest_phaseshift/phaseshift_role/core", "at": "2025-01-01", "created": "2025-06-01T00:00:00+00:00", "awarded": 20, "reviewed_at": "2025-06-05T00:00:00+00:00" }
+      ],
+      "expected": {
+        "results": [[2, "counted", 20, 20, 0], [1, "excess", 10, 0, 10]],
+        "reasons": { "1": [
+          "Activity \"PHASESHIFT role\" maximum is 20; 20 already counted before this entry.",
+          "Category \"PHASESHIFT\" maximum is 20; 20 already counted before this entry."
+        ] },
+        "counted": 20, "excess": 10, "target": 100, "remaining": 80, "by_category": { "fest_phaseshift": 20 }, "by_group": {},
+        "if_approved": 20, "gain": {}
+      }
+    },
+    {
+      "name": "decimal sponsorship points: 3.8 + 16.1 + 0.2",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "sponsorship/sponsorship/per_rupee", "at": "2025-01-01", "units": 38000, "awarded": 3.8 },
+        { "id": 2, "rule": "sponsorship/sponsorship/per_rupee", "at": "2025-01-02", "units": 161000, "awarded": 16.1 },
+        { "id": 3, "rule": "sponsorship/sponsorship/per_rupee", "at": "2025-01-03", "units": 2000, "awarded": 0.2 }
+      ],
+      "expected": {
+        "results": [[1, "counted", 3.8, 3.8, 0], [2, "counted", 16.1, 16.1, 0], [3, "partial", 0.2, 0.1, 0.1]],
+        "reasons": { "3": [
+          "Activity \"Sponsorship obtained\" maximum is 20; 19.9 already counted before this entry.",
+          "Category \"Securing sponsorship for events\" maximum is 20; 19.9 already counted before this entry."
+        ] },
+        "counted": 20, "excess": 0.1, "target": 100, "remaining": 80, "by_category": { "sponsorship": 20 }, "by_group": {},
+        "if_approved": 20, "gain": {}, "ceiling": { "1": 3.8, "2": 16.1, "3": 0.2 }
+      }
+    },
+    {
+      "name": "the target of a lateral entry student is 75",
+      "rules": "v1",
+      "entry_type": "lateral",
+      "submissions": [
+        { "id": 1, "rule": "fest_phaseshift/phaseshift_role/core", "at": "2025-01-01", "awarded": 20 },
+        { "id": 2, "rule": "fest_utsav/utsav_role/core", "at": "2025-01-02", "awarded": 20 },
+        { "id": 3, "rule": "patents/patent/granted", "at": "2025-01-03", "awarded": 20 }
+      ],
+      "expected": {
+        "results": [[1, "counted", 20, 20, 0], [2, "counted", 20, 20, 0], [3, "counted", 20, 20, 0]], "reasons": {},
+        "counted": 60, "excess": 0, "target": 75, "remaining": 15,
+        "by_category": { "fest_phaseshift": 20, "fest_utsav": 20, "patents": 20 }, "by_group": {},
+        "if_approved": 60, "gain": {}
+      }
+    },
+    {
+      "name": "gain in a full, a nearly full and an empty category",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "fest_phaseshift/phaseshift_role/core", "at": "2025-01-01", "awarded": 20 },
+        { "id": 2, "rule": "fest_utsav/utsav_role/senior_coordinator", "at": "2025-01-02", "awarded": 18 },
+        { "id": 3, "rule": "fest_phaseshift/phaseshift_role/volunteer", "at": "2024-12-01", "status": "pending" },
+        { "id": 4, "rule": "fest_utsav/utsav_role/junior_event_coordinator", "at": "2025-01-04", "status": "pending" },
+        { "id": 5, "rule": "patents/patent/filed", "at": "2025-01-05", "status": "pending" }
+      ],
+      "expected": {
+        "results": [[1, "counted", 20, 20, 0], [2, "counted", 18, 18, 0]], "reasons": {},
+        "counted": 38, "excess": 0, "target": 100, "remaining": 62,
+        "by_category": { "fest_phaseshift": 20, "fest_utsav": 18 }, "by_group": {},
+        "if_approved": 50,
+        "gain": { "3": [10, 0, true], "4": [14, 2, false], "5": [10, 10, false] }
+      }
+    },
+    {
+      "name": "a lower stage gains nothing because of the higher one, not because of a cap",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "patents/patent/filed", "at": "2025-01-01", "status": "pending" },
+        { "id": 2, "rule": "patents/patent/granted", "at": "2025-06-01", "awarded": 20, "replaces": 1 }
+      ],
+      "expected": {
+        "results": [[2, "counted", 20, 20, 0]], "reasons": {},
+        "counted": 20, "excess": 0, "target": 100, "remaining": 80, "by_category": { "patents": 20 }, "by_group": {},
+        "if_approved": 20, "gain": { "1": [10, 0, false] }
+      }
+    },
+    {
+      "name": "an equal, later stage takes over but gains nothing, and no cap is the reason",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "publications/publication/scopus_conference_submitted", "at": "2025-01-01", "awarded": 10 },
+        { "id": 2, "rule": "publications/publication/wos_scopus_journal_submitted", "at": "2025-06-01", "status": "pending", "replaces": 1 }
+      ],
+      "expected": {
+        "results": [[1, "counted", 10, 10, 0]], "reasons": {},
+        "counted": 10, "excess": 0, "target": 100, "remaining": 90, "by_category": { "publications": 10 }, "by_group": {},
+        "if_approved": 10, "gain": { "2": [10, 0, false] }
+      }
+    },
+    {
+      "name": "a higher stage in a full category gains nothing because of the cap",
+      "rules": "small",
+      "submissions": [
+        { "id": 1, "rule": "x/p/one", "at": "2025-01-01", "awarded": 6 },
+        { "id": 2, "rule": "x/q/low", "at": "2025-01-02", "awarded": 4 },
+        { "id": 3, "rule": "x/q/high", "at": "2025-01-03", "status": "pending", "replaces": 2 }
+      ],
+      "expected": {
+        "results": [[1, "counted", 6, 6, 0], [2, "counted", 4, 4, 0]], "reasons": {},
+        "counted": 10, "excess": 0, "target": 100, "remaining": 90, "by_category": { "x": 10 }, "by_group": {},
+        "if_approved": 10, "gain": { "3": [8, 0, true] }
+      }
+    },
+    {
+      "name": "only the activity cap limits: the reason does not name the category",
+      "rules": "small",
+      "submissions": [
+        { "id": 1, "rule": "x/p/one", "at": "2025-01-01", "awarded": 6 },
+        { "id": 2, "rule": "x/p/one", "at": "2025-01-02", "awarded": 6 }
+      ],
+      "expected": {
+        "results": [[1, "counted", 6, 6, 0], [2, "excess", 6, 0, 6]],
+        "reasons": { "2": ["Activity \"p\" maximum is 6; 6 already counted before this entry."] },
+        "counted": 6, "excess": 6, "target": 100, "remaining": 94, "by_category": { "x": 6 }, "by_group": {},
+        "if_approved": 6, "gain": {}
+      }
+    },
+    {
+      "name": "the ceiling of a per unit submission: whole steps only, never above 1000, 0 below the minimum",
+      "rules": "small",
+      "submissions": [
+        { "id": 1, "rule": "x/u/each", "at": "2025-01-01", "units": 10, "status": "pending" },
+        { "id": 2, "rule": "x/u/each", "at": "2025-01-02", "units": 100000, "status": "pending" },
+        { "id": 3, "rule": "x/u/each", "at": "2025-01-03", "units": 1, "status": "pending", "claimed_points": 0.3 },
+        { "id": 4, "rule": "x/u/each", "at": "2025-01-04", "status": "pending" },
+        { "id": 5, "rule": "x/u/each", "at": "2025-01-05", "units": 3, "status": "pending" }
+      ],
+      "expected": {
+        "results": [], "reasons": {},
+        "counted": 0, "excess": 0, "target": 100, "remaining": 100, "by_category": {}, "by_group": {},
+        "if_approved": 10,
+        "gain": { "1": [0.9, 0.9, false], "2": [999.9, 10, false], "3": [0, 0, false], "4": [0, 0, false], "5": [0.3, 0.3, false] }
+      }
+    },
+    {
+      "name": "the ceiling of a per unit submission is not limited by the caps, but by 1000",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "health/walkathon/per_day", "at": "2025-01-01", "units": 600, "status": "pending" },
+        { "id": 2, "rule": "sponsorship/sponsorship/per_rupee", "at": "2025-01-02", "units": 1000000000, "status": "pending" },
+        { "id": 3, "rule": "sponsorship/sponsorship/per_rupee", "at": "2025-01-03", "units": 999, "status": "on_hold" }
+      ],
+      "expected": {
+        "results": [], "reasons": {},
+        "counted": 0, "excess": 0, "target": 100, "remaining": 100, "by_category": {}, "by_group": {},
+        "if_approved": 40,
+        "gain": { "1": [1000, 20, false], "2": [1000, 20, false], "3": [0, 0, false] }
+      }
+    },
+    {
+      "name": "events one microsecond apart keep their order",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "fest_phaseshift/phaseshift_role/core", "at": "2025-01-10T04:30:00.123457+00:00", "awarded": 20 },
+        { "id": 2, "rule": "fest_phaseshift/phaseshift_role/volunteer", "at": "2025-01-10T04:30:00.123456+00:00", "awarded": 10 },
+        { "id": 3, "rule": "fest_utsav/utsav_role/core", "at": "2025-01-11T04:30:00.12+00:00", "awarded": 20 },
+        { "id": 4, "rule": "fest_utsav/utsav_role/volunteer", "at": "2025-01-11T04:30:00.119999+00:00", "awarded": 10 }
+      ],
+      "expected": {
+        "results": [[2, "counted", 10, 10, 0], [1, "partial", 20, 10, 10], [4, "counted", 10, 10, 0], [3, "partial", 20, 10, 10]],
+        "reasons": {
+          "1": [
+            "Activity \"PHASESHIFT role\" maximum is 20; 10 already counted before this entry.",
+            "Category \"PHASESHIFT\" maximum is 20; 10 already counted before this entry."
+          ],
+          "3": [
+            "Activity \"UTSAV role\" maximum is 20; 10 already counted before this entry.",
+            "Category \"UTSAV\" maximum is 20; 10 already counted before this entry."
+          ]
+        },
+        "counted": 40, "excess": 20, "target": 100, "remaining": 60,
+        "by_category": { "fest_phaseshift": 20, "fest_utsav": 20 }, "by_group": {},
+        "if_approved": 40, "gain": {}
+      }
+    },
+    {
+      "name": "the same moment in two time zones: created_at decides, then the id",
+      "rules": "v1",
+      "submissions": [
+        { "id": 1, "rule": "fest_phaseshift/phaseshift_role/core", "at": "2025-01-10T10:00:00+05:30", "created": "2026-01-01T00:00:00.000101+00:00", "awarded": 20 },
+        { "id": 2, "rule": "fest_phaseshift/phaseshift_role/volunteer", "at": "2025-01-10T04:30:00+00:00", "created": "2026-01-01T00:00:00.0001+00:00", "awarded": 10 },
+        { "id": 4, "rule": "fest_utsav/utsav_role/core", "at": "2025-01-11T10:00:00+05:30", "awarded": 20 },
+        { "id": 3, "rule": "fest_utsav/utsav_role/volunteer", "at": "2025-01-11T04:30:00+00:00", "awarded": 10 }
+      ],
+      "expected": {
+        "results": [[2, "counted", 10, 10, 0], [1, "partial", 20, 10, 10], [3, "counted", 10, 10, 0], [4, "partial", 20, 10, 10]],
+        "reasons": {
+          "1": [
+            "Activity \"PHASESHIFT role\" maximum is 20; 10 already counted before this entry.",
+            "Category \"PHASESHIFT\" maximum is 20; 10 already counted before this entry."
+          ],
+          "4": [
+            "Activity \"UTSAV role\" maximum is 20; 10 already counted before this entry.",
+            "Category \"UTSAV\" maximum is 20; 10 already counted before this entry."
+          ]
+        },
+        "counted": 40, "excess": 20, "target": 100, "remaining": 60,
+        "by_category": { "fest_phaseshift": 20, "fest_utsav": 20 }, "by_group": {},
+        "if_approved": 40, "gain": {}
+      }
+    }
+  ]
+}
