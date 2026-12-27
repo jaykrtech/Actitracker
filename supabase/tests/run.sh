@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Database test: applies every migration twice to a throwaway PostgreSQL
-# container and runs supabase/tests/*.test.sql. Needs only Docker.
+# container, runs supabase/tests/*.test.sql and compares the seeded rules with
+# frontend/src/rules/rulesData.js. Needs Docker and Node (no npm packages).
 # Usage: bash supabase/tests/run.sh
 set -euo pipefail
 
@@ -64,6 +65,9 @@ run_suite() {
     echo "Test: $file"
     run_sql < "$file" 2>&1
   done
+
+  echo "Compare: seeded rules with rulesData.js"
+  run_sql -A -t < tests/rules_dump.sql | node tests/compare_rules.mjs
   cleanup
 }
 
@@ -72,6 +76,11 @@ migrations=(migrations/*.sql)
 tests=(tests/*.test.sql)
 if ((${#migrations[@]} == 0 || ${#tests[@]} == 0)); then
   echo "No migrations or no tests found." >&2
+  exit 1
+fi
+
+if ! command -v node >/dev/null; then
+  echo "Node is needed to compare the seeded rules." >&2
   exit 1
 fi
 

@@ -60,12 +60,13 @@ In the Supabase SQL editor, run these files from `supabase/migrations/` one at a
 3. `003_keep_alive_rpc.sql`
 4. `004_entries_grants.sql`
 5. `005_roster_roles.sql`
+6. `006_rules.sql`
 
 Verification queries are in the comments at the end of 001_entries_auth_rls.sql and 002_entries_update_columns.sql.
 
 003 has no verification query; check it by running the keep-alive workflow (below).
 
-To test the migrations in a throwaway local database (needs Docker), run `bash supabase/tests/run.sh` from the repository root.
+To test the migrations in a throwaway local database (needs Docker and Node), run `bash supabase/tests/run.sh` from the repository root.
 
 ### Google sign-in
 
