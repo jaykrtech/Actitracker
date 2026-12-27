@@ -57,3 +57,12 @@ jobs:
           tar -xzf gitleaks.tar.gz gitleaks
       - name: Scan git history
         run: ./gitleaks git --redact --no-banner .
+
+  database-test:            # job id
+    name: Database test     # display name
+    runs-on: ubuntu-latest  # Docker is preinstalled
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Apply migrations and run database tests
+        run: bash supabase/tests/run.sh
